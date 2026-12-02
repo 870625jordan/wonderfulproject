@@ -236,6 +236,7 @@
         const DEFAULT_DATA = {
             adminPassword: DEFAULT_ADMIN_PWD,
             customLogoUrl: '',
+            customHeroBgUrl: '',
             siteInfo: {
                 heroBadge: '2026 - 2027 全新素養領袖課綱啟航',
                 heroTitle: '要勇敢！你永遠不知道這場相遇會將我們帶往何處',
@@ -699,308 +700,69 @@
         let parsedBatchRows = [];
 
         // =====================================================================
-        // 品牌官方標準 LOGO 渲染器（精準重現紅圈幾何 W 與雙排橫線標準字）
+        // 全域導覽、品牌 LOGO、SVG 情境圖與提示視窗核心工具函式
         // =====================================================================
-        function getOfficialLogoSVG(isDarkBg = false) {
-            const textColor = isDarkBg ? '#FFFFFF' : '#334155';
-            const lineColor = isDarkBg ? 'rgba(255,255,255,0.35)' : '#64748B';
+        function getOfficialLogoSVG(isFooter = false) {
+            const textColor = isFooter ? '#FFFFFF' : '#1E293B';
+            const subColor = isFooter ? '#CBD5E1' : '#475569';
+            const lineColor = isFooter ? 'rgba(255,255,255,0.35)' : '#94A3B8';
             return `
                 <div class="inline-flex items-center gap-3 select-none">
-                    <!-- 紅圈幾何 W 徽章 -->
-                    <svg viewBox="0 0 120 120" class="w-11 h-11 sm:w-12 sm:h-12 shrink-0 drop-shadow-sm" xmlns="http://www.w3.org/2000/svg">
-                        <circle cx="60" cy="60" r="52" fill="none" stroke="#D9383A" stroke-width="6.5"/>
-                        <path d="M 16 32 L 41 32 L 54 92 L 29 92 Z" fill="#D9383A"/>
-                        <path d="M 52 32 L 77 32 L 86 73 L 61 73 Z" fill="#D9383A"/>
-                        <path d="M 85 32 C 102 36, 108 55, 96 68 L 85 32 Z" fill="#D9383A"/>
+                    <svg class="w-11 h-11 shrink-0" viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg">
+                        <circle cx="50" cy="50" r="44" stroke="#D9383A" stroke-width="5.5"/>
+                        <path d="M18 30H35L44 72H27L18 30Z" fill="#D9383A"/>
+                        <path d="M44 30H61L70 72H53L44 30Z" fill="#D9383A"/>
+                        <path d="M69 30C79 34 84 44 82 55C80 63 75 69 69 72L69 30Z" fill="#D9383A"/>
                     </svg>
-                    <!-- 橫線分隔雙排標準字 -->
-                    <div class="flex flex-col justify-center">
-                        <div class="text-[11px] sm:text-xs font-extrabold tracking-[0.14em] leading-tight" style="color: ${textColor};">
-                            WONDERFUL PROJECT
-                        </div>
-                        <div class="w-full h-[1.5px] my-1" style="background-color: ${lineColor};"></div>
-                        <div class="text-sm sm:text-base font-black tracking-[0.16em] leading-tight" style="color: ${textColor};">
-                            旺達計劃國際教育中心
-                        </div>
+                    <div class="flex flex-col leading-none">
+                        <span style="color:${subColor}" class="text-[11px] sm:text-xs font-extrabold tracking-[0.16em] uppercase">WONDERFUL PROJECT</span>
+                        <div style="background-color:${lineColor}" class="h-[1.5px] w-full my-1"></div>
+                        <span style="color:${textColor}" class="text-sm sm:text-base font-black tracking-[0.14em]">旺達計劃國際教育中心</span>
                     </div>
                 </div>
             `;
         }
 
         function updateBrandLogos() {
-            const headerEl = document.getElementById('header-brand-logo-container');
-            const footerEl = document.getElementById('footer-brand-logo-container');
-            if (appState.customLogoUrl) {
-                if (headerEl) headerEl.innerHTML = `<img src="${appState.customLogoUrl}" alt="旺達計劃國際教育中心" class="h-12 w-auto object-contain rounded-lg">`;
-                if (footerEl) footerEl.innerHTML = `<img src="${appState.customLogoUrl}" alt="旺達計劃國際教育中心" class="h-12 w-auto object-contain rounded-lg bg-white p-1.5">`;
-            } else {
-                if (headerEl) headerEl.innerHTML = getOfficialLogoSVG(false);
-                if (footerEl) footerEl.innerHTML = getOfficialLogoSVG(true);
+            const headerContainer = document.getElementById('header-brand-logo-container');
+            const footerContainer = document.getElementById('footer-brand-logo-container');
+            if (headerContainer) {
+                headerContainer.innerHTML = appState.customLogoUrl
+                    ? `<img src="${appState.customLogoUrl}" alt="旺達計劃國際教育中心" class="h-12 w-auto object-contain rounded-lg">`
+                    : getOfficialLogoSVG(false);
+            }
+            if (footerContainer) {
+                footerContainer.innerHTML = appState.customLogoUrl
+                    ? `<img src="${appState.customLogoUrl}" alt="旺達計劃國際教育中心" class="h-12 w-auto object-contain rounded-lg bg-white p-1.5">`
+                    : getOfficialLogoSVG(true);
             }
         }
 
-        // =====================================================================
-        // AI 生成背景圖與教學環境學童探索情境繪製引擎
-        // =====================================================================
-        function generateAiClassroomSvg(seed = 1) {
-            const palettes = [
-                { sky1: '#1B365D', sky2: '#2B548E', accent: '#E89B2D', board: '#1F7A70' },
-                { sky1: '#163052', sky2: '#1F7A70', accent: '#D9383A', board: '#1B365D' },
-                { sky1: '#23395D', sky2: '#3B6998', accent: '#F59E0B', board: '#155E75' }
-            ];
-            const p = palettes[seed % palettes.length];
-            return `
-            <svg viewBox="0 0 1200 620" class="w-full h-full object-cover" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg">
-                <defs>
-                    <linearGradient id="bgGrad_${seed}" x1="0%" y1="0%" x2="100%" y2="100%">
-                        <stop offset="0%" stop-color="${p.sky1}"/>
-                        <stop offset="100%" stop-color="${p.sky2}"/>
-                    </linearGradient>
-                    <linearGradient id="sunGlow_${seed}" x1="0%" y1="0%" x2="0%" y2="100%">
-                        <stop offset="0%" stop-color="#FDE68A" stop-opacity="0.35"/>
-                        <stop offset="100%" stop-color="#FDE68A" stop-opacity="0"/>
-                    </linearGradient>
-                </defs>
-                <rect width="1200" height="620" fill="url(#bgGrad_${seed})"/>
-                <circle cx="960" cy="120" r="240" fill="url(#sunGlow_${seed})"/>
-                <g opacity="0.12" fill="#FFFFFF">
-                    <path d="M120,160 Q180,110 260,140 T420,150 Q480,190 410,250 T220,270 Q130,240 120,160 Z"/>
-                    <path d="M720,120 Q820,80 930,130 T1080,190 Q1050,270 920,280 T740,220 Z"/>
-                    <circle cx="580" cy="190" r="14"/>
-                    <path d="M580,155 L580,225 M545,190 L615,190" stroke="#FFFFFF" stroke-width="3"/>
-                </g>
-                <rect x="0" y="450" width="1200" height="170" fill="#F1EBE1" opacity="0.16"/>
-                <rect x="640" y="130" width="460" height="250" rx="18" fill="${p.board}" stroke="#E89B2D" stroke-width="6" opacity="0.92"/>
-                <text x="675" y="185" fill="#FDE68A" font-size="22" font-weight="bold" font-family="sans-serif">WONDERFUL PROJECT 2026</text>
-                <text x="675" y="225" fill="#FFFFFF" font-size="18" font-family="sans-serif">• Austronesian Civilization &amp; Taiwan IP</text>
-                <text x="675" y="260" fill="#FFFFFF" font-size="18" font-family="sans-serif">• Be Brave! Future Leadership Camp</text>
-                <circle cx="1010" cy="295" r="42" fill="#E89B2D" opacity="0.85"/>
-                <path d="M990,295 L1030,295 M1010,275 L1010,315" stroke="#1B365D" stroke-width="4" stroke-linecap="round"/>
-
-                <!-- 老師導引互動人物剪影 -->
-                <g transform="translate(520, 225)">
-                    <ellipse cx="55" cy="265" rx="45" ry="10" fill="#000000" opacity="0.25"/>
-                    <path d="M25,115 C25,85 85,85 85,115 L95,255 L15,255 Z" fill="#F8FAFC"/>
-                    <path d="M40,95 L55,130 L70,95 Z" fill="${p.accent}"/>
-                    <circle cx="55" cy="58" r="28" fill="#FDBA74"/>
-                    <path d="M27,54 C27,24 83,24 83,54 C75,38 35,38 27,54 Z" fill="#1E293B"/>
-                    <circle cx="46" cy="58" r="3" fill="#1E293B"/>
-                    <circle cx="64" cy="58" r="3" fill="#1E293B"/>
-                    <path d="M47,70 Q55,78 63,70" stroke="#9A3412" stroke-width="2.5" fill="none" stroke-linecap="round"/>
-                    <path d="M82,125 L145,95" stroke="#FDBA74" stroke-width="12" stroke-linecap="round"/>
-                </g>
-
-                <!-- 學童1 -->
-                <g transform="translate(210, 290)">
-                    <ellipse cx="45" cy="195" rx="38" ry="8" fill="#000000" opacity="0.25"/>
-                    <rect x="20" y="95" width="50" height="95" rx="16" fill="#D9383A"/>
-                    <circle cx="45" cy="55" r="24" fill="#FED7AA"/>
-                    <path d="M21,50 C21,22 69,22 69,50 Z" fill="#0F172A"/>
-                    <circle cx="38" cy="55" r="2.5" fill="#0F172A"/>
-                    <circle cx="52" cy="55" r="2.5" fill="#0F172A"/>
-                    <path d="M38,65 Q45,72 52,65" stroke="#9A3412" stroke-width="2" fill="none" stroke-linecap="round"/>
-                    <path d="M65,110 L95,70" stroke="#FED7AA" stroke-width="10" stroke-linecap="round"/>
-                    <rect x="10" y="135" width="70" height="45" rx="6" fill="#FEF3C7" stroke="#D97706" stroke-width="2"/>
-                </g>
-
-                <!-- 學童2 -->
-                <g transform="translate(355, 300)">
-                    <ellipse cx="45" cy="185" rx="38" ry="8" fill="#000000" opacity="0.25"/>
-                    <rect x="20" y="90" width="50" height="90" rx="16" fill="#E89B2D"/>
-                    <circle cx="45" cy="52" r="23" fill="#FDBA74"/>
-                    <circle cx="22" cy="45" r="10" fill="#1E293B"/>
-                    <circle cx="68" cy="45" r="10" fill="#1E293B"/>
-                    <path d="M22,48 C22,22 68,22 68,48 Z" fill="#1E293B"/>
-                    <circle cx="38" cy="52" r="2.5" fill="#0F172A"/>
-                    <circle cx="52" cy="52" r="2.5" fill="#0F172A"/>
-                    <path d="M39,62 Q45,68 51,62" stroke="#9A3412" stroke-width="2" fill="none" stroke-linecap="round"/>
-                    <rect x="12" y="125" width="66" height="42" rx="6" fill="#E0F2FE" stroke="#0284C7" stroke-width="2"/>
-                </g>
-
-                <!-- 學童3 -->
-                <g transform="translate(760, 305)">
-                    <ellipse cx="45" cy="180" rx="38" ry="8" fill="#000000" opacity="0.25"/>
-                    <rect x="20" y="88" width="50" height="88" rx="16" fill="#1F7A70"/>
-                    <circle cx="45" cy="50" r="23" fill="#FED7AA"/>
-                    <path d="M22,45 C22,20 68,20 68,45 Z" fill="#1E293B"/>
-                    <circle cx="38" cy="50" r="2.5" fill="#0F172A"/>
-                    <circle cx="52" cy="50" r="2.5" fill="#0F172A"/>
-                    <path d="M38,60 Q45,67 52,60" stroke="#9A3412" stroke-width="2" fill="none" stroke-linecap="round"/>
-                    <polygon points="85,75 115,62 102,92 94,81" fill="#FFFFFF" stroke="#E89B2D" stroke-width="2"/>
-                </g>
-            </svg>`;
+        function updateFooterInfo() {
+            const c1 = appState.campuses[0];
+            const c2 = appState.campuses[1];
+            if (c1) {
+                const elN1 = document.getElementById('footer-c1-name');
+                const elA1 = document.getElementById('footer-c1-address');
+                const elP1 = document.getElementById('footer-c1-phone');
+                if (elN1) elN1.textContent = c1.name;
+                if (elA1) elA1.textContent = c1.address;
+                if (elP1) elP1.textContent = c1.phone;
+            }
+            if (c2) {
+                const elN2 = document.getElementById('footer-c2-name');
+                const elA2 = document.getElementById('footer-c2-address');
+                const elP2 = document.getElementById('footer-c2-phone');
+                if (elN2) elN2.textContent = c2.name;
+                if (elA2) elA2.textContent = c2.address;
+                if (elP2) elP2.textContent = c2.phone;
+            }
         }
 
-        // 數位整理後空間＋學童走動探索之情境向量圖（當後台尚未上傳新實景圖時顯示）
-        function generateEnvironmentSceneSvg(sceneType) {
-            if (sceneType === 'hall') {
-                return `
-                <svg viewBox="0 0 800 480" class="w-full h-full object-cover" xmlns="http://www.w3.org/2000/svg">
-                    <rect width="800" height="480" fill="#F8FAFC"/>
-                    <polygon points="0,310 800,310 800,480 0,480" fill="#D6B892"/>
-                    <line x1="0" y1="350" x2="800" y2="350" stroke="#B8956A" stroke-width="1.5" opacity="0.5"/>
-                    <line x1="0" y1="400" x2="800" y2="400" stroke="#B8956A" stroke-width="1.5" opacity="0.5"/>
-                    <line x1="0" y1="450" x2="800" y2="450" stroke="#B8956A" stroke-width="1.5" opacity="0.5"/>
-                    <rect x="40" y="95" width="320" height="190" fill="#E5D5C3"/>
-                    <polygon points="35,285 375,285 395,315 20,315" fill="#B5835A"/>
-                    <rect x="470" y="235" width="230" height="65" rx="8" fill="#E2E8F0" stroke="#94A3B8" stroke-width="2"/>
-                    <rect x="470" y="230" width="230" height="10" rx="4" fill="#C4A484"/>
-                    <line x1="60" y1="35" x2="360" y2="35" stroke="#1E293B" stroke-width="5"/>
-                    <circle cx="110" cy="45" r="7" fill="#FDE047"/>
-                    <circle cx="210" cy="45" r="7" fill="#FDE047"/>
-                    <circle cx="310" cy="45" r="7" fill="#FDE047"/>
-                    <line x1="430" y1="45" x2="730" y2="45" stroke="#1E293B" stroke-width="5"/>
-                    <circle cx="500" cy="55" r="7" fill="#FDE047"/>
-                    <circle cx="650" cy="55" r="7" fill="#FDE047"/>
-                    <!-- 走動學童群 -->
-                    <g transform="translate(150, 235)">
-                        <ellipse cx="25" cy="115" rx="22" ry="5" fill="#000" opacity="0.18"/>
-                        <rect x="12" y="48" width="26" height="42" rx="8" fill="#D9383A"/>
-                        <line x1="18" y1="90" x2="12" y2="112" stroke="#1E293B" stroke-width="5" stroke-linecap="round"/>
-                        <line x1="32" y1="90" x2="40" y2="110" stroke="#1E293B" stroke-width="5" stroke-linecap="round"/>
-                        <circle cx="25" cy="28" r="14" fill="#FDBA74"/>
-                        <path d="M11,26 C11,10 39,10 39,26 Z" fill="#1E293B"/>
-                    </g>
-                    <g transform="translate(225, 240)">
-                        <ellipse cx="25" cy="110" rx="22" ry="5" fill="#000" opacity="0.18"/>
-                        <rect x="12" y="45" width="26" height="40" rx="8" fill="#FFFFFF" stroke="#CBD5E1"/>
-                        <line x1="18" y1="85" x2="14" y2="108" stroke="#3B82F6" stroke-width="5" stroke-linecap="round"/>
-                        <line x1="32" y1="85" x2="38" y2="106" stroke="#3B82F6" stroke-width="5" stroke-linecap="round"/>
-                        <circle cx="25" cy="26" r="13" fill="#FED7AA"/>
-                        <path d="M12,24 C12,10 38,10 38,24 Z" fill="#1E293B"/>
-                    </g>
-                    <g transform="translate(530, 275)">
-                        <ellipse cx="28" cy="125" rx="24" ry="6" fill="#000" opacity="0.2"/>
-                        <rect x="14" y="52" width="28" height="44" rx="9" fill="#1B365D"/>
-                        <line x1="20" y1="96" x2="12" y2="122" stroke="#0F172A" stroke-width="6" stroke-linecap="round"/>
-                        <line x1="34" y1="96" x2="44" y2="120" stroke="#0F172A" stroke-width="6" stroke-linecap="round"/>
-                        <circle cx="28" cy="30" r="15" fill="#FDBA74"/>
-                        <path d="M13,27 C13,10 43,10 43,27 Z" fill="#0F172A"/>
-                    </g>
-                    <g transform="translate(595, 282)">
-                        <ellipse cx="26" cy="118" rx="22" ry="5" fill="#000" opacity="0.2"/>
-                        <rect x="13" y="48" width="26" height="42" rx="9" fill="#F472B6"/>
-                        <line x1="19" y1="90" x2="14" y2="115" stroke="#475569" stroke-width="5" stroke-linecap="round"/>
-                        <line x1="32" y1="90" x2="39" y2="113" stroke="#475569" stroke-width="5" stroke-linecap="round"/>
-                        <circle cx="26" cy="28" r="14" fill="#FED7AA"/>
-                        <path d="M12,26 C12,10 40,10 40,26 Z" fill="#1E293B"/>
-                    </g>
-                </svg>`;
-            }
-            if (sceneType === 'corridor') {
-                return `
-                <svg viewBox="0 0 800 480" class="w-full h-full object-cover" xmlns="http://www.w3.org/2000/svg">
-                    <rect width="800" height="480" fill="#F1F5F9"/>
-                    <polygon points="0,0 260,120 260,340 0,480" fill="#FFFFFF" stroke="#E2E8F0"/>
-                    <polygon points="800,0 540,120 540,340 800,480" fill="#FFFFFF" stroke="#E2E8F0"/>
-                    <polygon points="260,340 540,340 800,480 0,480" fill="#E7DCCB"/>
-                    <polygon points="60,135 220,175 220,275 60,265" fill="#E0F2FE" stroke="#64748B" stroke-width="5"/>
-                    <polygon points="740,135 580,175 580,275 740,265" fill="#E0F2FE" stroke="#64748B" stroke-width="5"/>
-                    <g transform="translate(295, 245)">
-                        <ellipse cx="28" cy="145" rx="24" ry="6" fill="#000" opacity="0.18"/>
-                        <rect x="13" y="55" width="30" height="50" rx="10" fill="#38BDF8"/>
-                        <line x1="20" y1="105" x2="14" y2="142" stroke="#1E3A8A" stroke-width="6" stroke-linecap="round"/>
-                        <line x1="36" y1="105" x2="43" y2="138" stroke="#1E3A8A" stroke-width="6" stroke-linecap="round"/>
-                        <circle cx="28" cy="32" r="16" fill="#FDBA74"/>
-                        <path d="M12,29 C12,10 44,10 44,29 Z" fill="#0F172A"/>
-                        <rect x="34" y="65" width="18" height="24" rx="2" fill="#FEF08A" stroke="#CA8A04"/>
-                    </g>
-                    <g transform="translate(375, 250)">
-                        <ellipse cx="28" cy="140" rx="24" ry="6" fill="#000" opacity="0.18"/>
-                        <rect x="13" y="52" width="30" height="48" rx="10" fill="#34D399"/>
-                        <line x1="20" y1="100" x2="15" y2="136" stroke="#334155" stroke-width="6" stroke-linecap="round"/>
-                        <line x1="36" y1="100" x2="42" y2="134" stroke="#334155" stroke-width="6" stroke-linecap="round"/>
-                        <circle cx="28" cy="30" r="16" fill="#FED7AA"/>
-                        <path d="M12,27 C12,10 44,10 44,27 Z" fill="#1E293B"/>
-                    </g>
-                    <g transform="translate(455, 248)">
-                        <ellipse cx="28" cy="142" rx="24" ry="6" fill="#000" opacity="0.18"/>
-                        <rect x="13" y="54" width="30" height="48" rx="10" fill="#FDA4AF"/>
-                        <line x1="20" y1="102" x2="14" y2="138" stroke="#2563EB" stroke-width="6" stroke-linecap="round"/>
-                        <line x1="36" y1="102" x2="43" y2="136" stroke="#2563EB" stroke-width="6" stroke-linecap="round"/>
-                        <circle cx="28" cy="31" r="16" fill="#FDBA74"/>
-                        <path d="M12,28 C12,10 44,10 44,28 Z" fill="#1E293B"/>
-                    </g>
-                </svg>`;
-            }
-            if (sceneType === 'seminar') {
-                return `
-                <svg viewBox="0 0 800 480" class="w-full h-full object-cover" xmlns="http://www.w3.org/2000/svg">
-                    <rect width="800" height="480" fill="#FAF6F0"/>
-                    <polygon points="0,330 800,330 800,480 0,480" fill="#E6D9C6"/>
-                    <path d="M560,20 L560,65 L525,95 L595,95 L560,65" fill="#94A3B8" stroke="#475569" stroke-width="2"/>
-                    <circle cx="560" cy="98" r="10" fill="#FEF08A"/>
-                    <line x1="690" y1="130" x2="690" y2="365" stroke="#D9383A" stroke-width="6"/>
-                    <ellipse cx="690" cy="365" rx="28" ry="6" fill="#D9383A"/>
-                    <circle cx="672" cy="185" r="14" fill="#D9383A"/>
-                    <circle cx="712" cy="215" r="14" fill="#D9383A"/>
-                    <polygon points="220,280 510,280 465,355 175,355" fill="#DFC39D" stroke="#B8956A" stroke-width="2"/>
-                    <line x1="200" y1="355" x2="200" y2="435" stroke="#B8956A" stroke-width="8"/>
-                    <line x1="455" y1="355" x2="455" y2="435" stroke="#B8956A" stroke-width="8"/>
-                    <g transform="translate(525, 195)">
-                        <ellipse cx="28" cy="165" rx="22" ry="5" fill="#000" opacity="0.18"/>
-                        <rect x="13" y="60" width="30" height="54" rx="10" fill="#E2E8F0" stroke="#94A3B8"/>
-                        <line x1="20" y1="114" x2="14" y2="160" stroke="#1E293B" stroke-width="6" stroke-linecap="round"/>
-                        <line x1="36" y1="114" x2="42" y2="158" stroke="#1E293B" stroke-width="6" stroke-linecap="round"/>
-                        <circle cx="28" cy="34" r="17" fill="#FDBA74"/>
-                        <path d="M11,31 C11,10 45,10 45,31 Z" fill="#0F172A"/>
-                        <rect x="2" y="72" width="24" height="18" rx="3" fill="#4ADE80" stroke="#16A34A"/>
-                    </g>
-                    <g transform="translate(595, 205)">
-                        <ellipse cx="26" cy="158" rx="22" ry="5" fill="#000" opacity="0.18"/>
-                        <rect x="12" y="56" width="28" height="50" rx="10" fill="#FFFFFF" stroke="#CBD5E1"/>
-                        <line x1="18" y1="106" x2="13" y2="152" stroke="#78716C" stroke-width="6" stroke-linecap="round"/>
-                        <line x1="34" y1="106" x2="40" y2="150" stroke="#78716C" stroke-width="6" stroke-linecap="round"/>
-                        <circle cx="26" cy="32" r="16" fill="#FED7AA"/>
-                        <path d="M10,29 C10,10 42,10 42,29 Z" fill="#1E293B"/>
-                        <rect x="6" y="68" width="22" height="20" rx="3" fill="#F472B6" stroke="#DB2777"/>
-                    </g>
-                </svg>`;
-            }
-            return `
-            <svg viewBox="0 0 800 480" class="w-full h-full object-cover" xmlns="http://www.w3.org/2000/svg">
-                <rect width="800" height="480" fill="#E0F2FE"/>
-                <rect x="110" y="30" width="580" height="350" fill="#C98A7B" stroke="#9A5B4D" stroke-width="3"/>
-                <rect x="145" y="60" width="110" height="90" fill="#BAE6FD" stroke="#64748B" stroke-width="4"/>
-                <rect x="345" y="60" width="110" height="90" fill="#BAE6FD" stroke="#64748B" stroke-width="4"/>
-                <rect x="545" y="60" width="110" height="90" fill="#BAE6FD" stroke="#64748B" stroke-width="4"/>
-                <rect x="95" y="185" width="610" height="62" rx="6" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="2"/>
-                <circle cx="235" cy="216" r="18" fill="none" stroke="#D9383A" stroke-width="3"/>
-                <text x="265" y="212" fill="#334155" font-size="13" font-weight="bold" font-family="sans-serif">WONDERFUL PROJECT</text>
-                <text x="265" y="230" fill="#1E293B" font-size="16" font-weight="900" font-family="sans-serif">旺達計劃國際教育中心</text>
-                <rect x="125" y="247" width="42" height="133" fill="#D6B094"/>
-                <rect x="633" y="247" width="42" height="133" fill="#D6B094"/>
-                <rect x="167" y="255" width="466" height="125" fill="#FEF3C7" opacity="0.8"/>
-                <rect x="0" y="380" width="800" height="100" fill="#94A3B8"/>
-                <g transform="translate(340, 290)">
-                    <ellipse cx="24" cy="95" rx="20" ry="5" fill="#000" opacity="0.2"/>
-                    <rect x="12" y="40" width="24" height="36" rx="8" fill="#E89B2D"/>
-                    <line x1="18" y1="76" x2="14" y2="94" stroke="#1E293B" stroke-width="5" stroke-linecap="round"/>
-                    <line x1="30" y1="76" x2="36" y2="92" stroke="#1E293B" stroke-width="5" stroke-linecap="round"/>
-                    <circle cx="24" cy="24" r="12" fill="#FDBA74"/>
-                    <path d="M12,22 C12,8 36,8 36,22 Z" fill="#1E293B"/>
-                </g>
-                <g transform="translate(390, 294)">
-                    <ellipse cx="22" cy="91" rx="18" ry="4" fill="#000" opacity="0.2"/>
-                    <rect x="11" y="38" width="22" height="34" rx="8" fill="#D9383A"/>
-                    <line x1="16" y1="72" x2="12" y2="90" stroke="#1E293B" stroke-width="4" stroke-linecap="round"/>
-                    <line x1="28" y1="72" x2="33" y2="88" stroke="#1E293B" stroke-width="4" stroke-linecap="round"/>
-                    <circle cx="22" cy="22" r="11" fill="#FED7AA"/>
-                    <path d="M11,20 C11,8 33,8 33,20 Z" fill="#1E293B"/>
-                </g>
-            </svg>`;
-        }
-
-        // =====================================================================
-        // 全站導覽與通用 UI 輔助函式
-        // =====================================================================
         function navigateTo(page) {
             currentPage = page;
-            window.scrollTo({ top: 0, behavior: 'smooth' });
-
             document.querySelectorAll('.nav-btn').forEach(btn => {
-                const target = btn.getAttribute('data-nav');
-                if (target === page) {
+                if (btn.getAttribute('data-nav') === page) {
                     btn.classList.add('bg-wpBlue', 'text-white', 'shadow-sm');
                     btn.classList.remove('text-slate-700', 'hover:bg-stone-100');
                 } else {
@@ -1008,101 +770,225 @@
                     btn.classList.add('text-slate-700', 'hover:bg-stone-100');
                 }
             });
-
-            updateBrandLogos();
-            updateFooterInfo();
-
-            if (page === 'home') renderHomePage();
-            else if (page === 'programs') renderProgramsPage();
-            else if (page === 'environment') renderEnvironmentPage();
-            else if (page === 'campuses') renderCampusesPage();
-            else if (page === 'points') renderPointsPage();
-            else if (page === 'admin') renderAdminPage();
+            refreshActiveView();
+            window.scrollTo({ top: 0, behavior: 'smooth' });
         }
 
         function toggleMobileMenu() {
             const menu = document.getElementById('mobile-menu');
-            menu.classList.toggle('hidden');
+            if (menu) menu.classList.toggle('hidden');
         }
 
-        function updateFooterInfo() {
-            const taglineEl = document.getElementById('footer-tagline');
-            if (taglineEl) taglineEl.textContent = appState.siteInfo.philosophyBody;
-            if (appState.campuses[0]) {
-                document.getElementById('footer-c1-name').textContent = appState.campuses[0].name;
-                document.getElementById('footer-c1-address').textContent = appState.campuses[0].address;
-                document.getElementById('footer-c1-phone').textContent = appState.campuses[0].phone;
-            }
-            if (appState.campuses[1]) {
-                document.getElementById('footer-c2-name').textContent = appState.campuses[1].name;
-                document.getElementById('footer-c2-address').textContent = appState.campuses[1].address;
-                document.getElementById('footer-c2-phone').textContent = appState.campuses[1].phone;
-            }
+        function regenerateAiBackground() {
+            aiSeed = (aiSeed % 3) + 1;
+            if (currentPage === 'home') renderHomePage();
         }
 
-        function showToast(message, type = 'success') {
+        function generateAiClassroomSvg(seed = 1) {
+            const palettes = [
+                { wall: '#1E3A5F', accent: '#E89B2D', board: '#1F7A70', shirt1: '#D9383A', shirt2: '#38BDF8' },
+                { wall: '#172554', accent: '#F59E0B', board: '#0F766E', shirt1: '#F97316', shirt2: '#34D399' },
+                { wall: '#1E293B', accent: '#FBBF24', board: '#1D4ED8', shirt1: '#EC4899', shirt2: '#60A5FA' }
+            ];
+            const p = palettes[(seed - 1) % palettes.length];
+            return `
+                <svg class="w-full h-full object-cover" viewBox="0 0 1200 560" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg">
+                    <rect width="1200" height="560" fill="${p.wall}"/>
+                    <!-- 教室窗景與世界地圖黑板 -->
+                    <rect x="650" y="70" width="440" height="230" rx="18" fill="${p.board}" stroke="#E2E8F0" stroke-width="6"/>
+                    <circle cx="800" cy="175" r="55" fill="rgba(255,255,255,0.14)"/>
+                    <path d="M770 155 Q800 130 830 165 T815 205 Z" fill="#86EFAC" opacity="0.7"/>
+                    <text x="885" y="155" fill="#FEF08A" font-size="22" font-weight="bold" font-family="sans-serif">WONDERFUL</text>
+                    <text x="885" y="188" fill="#FFFFFF" font-size="18" font-family="sans-serif">Global Literacy</text>
+                    <line x1="885" y1="208" x2="1040" y2="208" stroke="#FDE047" stroke-width="3" stroke-dasharray="8 6"/>
+                    <!-- 教師與學童互動剪影插畫 -->
+                    <g transform="translate(720, 230)">
+                        <!-- 老師 -->
+                        <circle cx="95" cy="55" r="28" fill="#FDBA74"/>
+                        <path d="M67 48 Q95 15 123 48" fill="#1E293B"/>
+                        <rect x="63" y="88" width="64" height="120" rx="22" fill="#FFFFFF"/>
+                        <path d="M125 105 L175 75" stroke="#FDBA74" stroke-width="12" stroke-linecap="round"/>
+                        <!-- 學童 1 -->
+                        <circle cx="220" cy="105" r="24" fill="#FED7AA"/>
+                        <rect x="194" y="133" width="52" height="95" rx="18" fill="${p.shirt1}"/>
+                        <!-- 學童 2 -->
+                        <circle cx="315" cy="110" r="23" fill="#FDBA74"/>
+                        <rect x="290" y="137" width="50" height="90" rx="18" fill="${p.shirt2}"/>
+                    </g>
+                    <!-- 課桌 -->
+                    <rect x="640" y="420" width="470" height="22" rx="10" fill="#D97706"/>
+                    <rect x="670" y="442" width="18" height="118" fill="#92400E"/>
+                    <rect x="1060" y="442" width="18" height="118" fill="#92400E"/>
+                </svg>
+            `;
+        }
+
+        function generateEnvironmentSceneSvg(type) {
+            if (type === 'hall') {
+                return `
+                    <svg class="w-full h-full object-cover" viewBox="0 0 800 450" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg">
+                        <rect width="800" height="450" fill="#F5F0E6"/>
+                        <rect x="0" y="310" width="800" height="140" fill="#D6B892"/>
+                        <!-- 木質展演舞台 -->
+                        <rect x="70" y="255" width="330" height="55" rx="6" fill="#B47B44"/>
+                        <rect x="85" y="242" width="300" height="15" rx="4" fill="#C88D55"/>
+                        <!-- 軌道燈 -->
+                        <line x1="80" y1="45" x2="720" y2="45" stroke="#1E293B" stroke-width="6"/>
+                        <circle cx="180" cy="58" r="10" fill="#1E293B"/>
+                        <circle cx="380" cy="58" r="10" fill="#1E293B"/>
+                        <circle cx="580" cy="58" r="10" fill="#1E293B"/>
+                        <!-- 櫃台 -->
+                        <rect x="460" y="235" width="240" height="75" rx="14" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="3"/>
+                        <!-- 走動探索的學童人物 -->
+                        <g transform="translate(210, 165)">
+                            <circle cx="25" cy="22" r="15" fill="#FDBA74"/>
+                            <rect x="10" y="40" width="30" height="48" rx="10" fill="#D9383A"/>
+                            <line x1="18" y1="88" x2="12" y2="125" stroke="#1E3A5F" stroke-width="7" stroke-linecap="round"/>
+                            <line x1="32" y1="88" x2="40" y2="122" stroke="#1E3A5F" stroke-width="7" stroke-linecap="round"/>
+                        </g>
+                        <g transform="translate(275, 175)">
+                            <circle cx="22" cy="20" r="14" fill="#FED7AA"/>
+                            <rect x="8" y="37" width="28" height="45" rx="10" fill="#1F7A70"/>
+                            <line x1="16" y1="82" x2="10" y2="115" stroke="#334155" stroke-width="7" stroke-linecap="round"/>
+                            <line x1="28" y1="82" x2="35" y2="115" stroke="#334155" stroke-width="7" stroke-linecap="round"/>
+                        </g>
+                    </svg>
+                `;
+            }
+            if (type === 'corridor') {
+                return `
+                    <svg class="w-full h-full object-cover" viewBox="0 0 800 450" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg">
+                        <rect width="800" height="450" fill="#F8FAFC"/>
+                        <polygon points="0,450 220,300 580,300 800,450" fill="#E2D2BC"/>
+                        <!-- 透明玻璃採光教室視窗 -->
+                        <rect x="90" y="100" width="170" height="150" rx="8" fill="#E0F2FE" stroke="#64748B" stroke-width="5"/>
+                        <rect x="540" y="100" width="170" height="150" rx="8" fill="#E0F2FE" stroke="#64748B" stroke-width="5"/>
+                        <!-- 走廊走動學童 -->
+                        <g transform="translate(335, 195)">
+                            <circle cx="24" cy="20" r="15" fill="#FDBA74"/>
+                            <rect x="9" y="38" width="30" height="52" rx="10" fill="#2563EB"/>
+                            <line x1="17" y1="90" x2="11" y2="132" stroke="#1E293B" stroke-width="7" stroke-linecap="round"/>
+                            <line x1="31" y1="90" x2="38" y2="128" stroke="#1E293B" stroke-width="7" stroke-linecap="round"/>
+                        </g>
+                        <g transform="translate(405, 205)">
+                            <circle cx="22" cy="18" r="14" fill="#FED7AA"/>
+                            <rect x="8" y="35" width="28" height="48" rx="10" fill="#E89B2D"/>
+                            <line x1="16" y1="83" x2="10" y2="122" stroke="#334155" stroke-width="7" stroke-linecap="round"/>
+                            <line x1="28" y1="83" x2="35" y2="122" stroke="#334155" stroke-width="7" stroke-linecap="round"/>
+                        </g>
+                    </svg>
+                `;
+            }
+            if (type === 'seminar') {
+                return `
+                    <svg class="w-full h-full object-cover" viewBox="0 0 800 450" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg">
+                        <rect width="800" height="450" fill="#FAF5EE"/>
+                        <rect x="0" y="320" width="800" height="130" fill="#DFCBB2"/>
+                        <!-- 北歐原木長桌 -->
+                        <rect x="190" y="255" width="360" height="22" rx="10" fill="#C69463"/>
+                        <rect x="220" y="277" width="16" height="95" fill="#A67446"/>
+                        <rect x="505" y="277" width="16" height="95" fill="#A67446"/>
+                        <!-- 落地閱讀燈 -->
+                        <line x1="650" y1="120" x2="650" y2="350" stroke="#D9383A" stroke-width="6"/>
+                        <circle cx="635" cy="130" r="18" fill="#FDE047"/>
+                        <!-- 手持書本走動的學童 -->
+                        <g transform="translate(470, 165)">
+                            <circle cx="25" cy="22" r="15" fill="#FDBA74"/>
+                            <rect x="10" y="40" width="30" height="52" rx="10" fill="#1F7A70"/>
+                            <rect x="0" y="52" width="22" height="16" rx="3" fill="#FFFFFF" stroke="#94A3B8" stroke-width="2"/>
+                            <line x1="18" y1="92" x2="12" y2="138" stroke="#1E293B" stroke-width="7" stroke-linecap="round"/>
+                            <line x1="32" y1="92" x2="40" y2="134" stroke="#1E293B" stroke-width="7" stroke-linecap="round"/>
+                        </g>
+                    </svg>
+                `;
+            }
+            return `
+                <svg class="w-full h-full object-cover" viewBox="0 0 800 450" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg">
+                    <rect width="800" height="450" fill="#E2E8F0"/>
+                    <!-- 旗艦校區建築門面與招牌 -->
+                    <rect x="60" y="40" width="680" height="290" rx="12" fill="#CBD5E1"/>
+                    <rect x="110" y="110" width="580" height="65" rx="8" fill="#FFFFFF" stroke="#94A3B8" stroke-width="2"/>
+                    <circle cx="165" cy="142" r="20" stroke="#D9383A" stroke-width="4" fill="none"/>
+                    <text x="200" y="140" fill="#1E293B" font-size="16" font-weight="bold" font-family="sans-serif">WONDERFUL PROJECT</text>
+                    <text x="200" y="160" fill="#D9383A" font-size="15" font-weight="bold" font-family="sans-serif">旺達計劃國際教育中心</text>
+                    <!-- 騎樓地面與放學走動學童 -->
+                    <rect x="0" y="330" width="800" height="120" fill="#94A3B8"/>
+                    <g transform="translate(360, 220)">
+                        <circle cx="24" cy="20" r="14" fill="#FDBA74"/>
+                        <rect x="10" y="36" width="28" height="48" rx="9" fill="#D9383A"/>
+                        <line x1="17" y1="84" x2="12" y2="120" stroke="#1E293B" stroke-width="6" stroke-linecap="round"/>
+                        <line x1="31" y1="84" x2="37" y2="120" stroke="#1E293B" stroke-width="6" stroke-linecap="round"/>
+                    </g>
+                </svg>
+            `;
+        }
+
+        function showToast(message, type = 'info') {
             const container = document.getElementById('toast-container');
-            const toast = document.createElement('div');
-            const styles = {
+            if (!container) return;
+            const colors = {
                 success: 'bg-emerald-700 text-white border-emerald-500',
-                error: 'bg-wpRed text-white border-red-400',
-                info: 'bg-wpBlue text-white border-blue-400'
+                error: 'bg-wpRed text-white border-rose-400',
+                info: 'bg-wpBlue text-white border-sky-400'
             };
             const icons = {
                 success: 'fa-circle-check',
                 error: 'fa-circle-exclamation',
                 info: 'fa-circle-info'
             };
-            toast.className = `${styles[type] || styles.info} pointer-events-auto px-4 py-3.5 rounded-2xl shadow-xl border flex items-center gap-3 text-sm font-bold page-transition`;
-            toast.innerHTML = `<i class="fa-solid ${icons[type] || icons.info} text-lg"></i><span>${message}</span>`;
+            const toast = document.createElement('div');
+            toast.className = `pointer-events-auto flex items-center gap-3 px-4 py-3.5 rounded-2xl shadow-xl border text-xs sm:text-sm font-bold page-transition ${colors[type] || colors.info}`;
+            toast.innerHTML = `<i class="fa-solid ${icons[type] || icons.info} text-base shrink-0"></i><span>${message}</span>`;
             container.appendChild(toast);
             setTimeout(() => {
                 toast.style.opacity = '0';
-                toast.style.transform = 'translateY(8px)';
-                toast.style.transition = 'all 0.3s ease';
+                toast.style.transition = 'opacity 0.3s ease';
                 setTimeout(() => toast.remove(), 300);
             }, 3400);
         }
 
         function openModal(htmlContent) {
             const modal = document.getElementById('custom-modal');
-            document.getElementById('modal-body').innerHTML = htmlContent;
+            const body = document.getElementById('modal-body');
+            if (!modal || !body) return;
+            body.innerHTML = htmlContent;
             modal.classList.remove('hidden');
         }
 
         function closeModal() {
-            document.getElementById('custom-modal').classList.add('hidden');
-        }
-
-        function regenerateAiBackground() {
-            aiSeed += 1;
-            renderHomePage();
-            showToast('已重新生成教室師生互動情境背景！', 'info');
+            const modal = document.getElementById('custom-modal');
+            if (modal) modal.classList.add('hidden');
         }
 
         // =====================================================================
-        // 頁面 1：首頁與教育理念主軸（含 AI 師生互動背景與明確角落免責標註）
+        // 頁面 1：首頁與教育理念主軸（含 AI 師生互動背景與自訂主視覺背景支援）
         // =====================================================================
         function renderHomePage() {
             const root = document.getElementById('app-root');
             const visibleCourseCount = appState.customCourses.filter(c => c.visible).length;
+            const hasCustomHeroBg = Boolean(appState.customHeroBgUrl);
 
             root.innerHTML = `
                 <div class="page-transition">
-                    <!-- 主視覺 Hero 區塊：內嵌 AI 師生學習互動背景 -->
+                    <!-- 主視覺 Hero 區塊：支援後台上傳自訂背景圖或內嵌 AI 師生學習互動背景 -->
                     <section class="relative overflow-hidden bg-wpBlue text-white">
                         <div class="absolute inset-0 z-0 opacity-85">
-                            ${generateAiClassroomSvg(aiSeed)}
+                            ${hasCustomHeroBg
+                                ? `<img src="${appState.customHeroBgUrl}" alt="旺達計劃主視覺背景" class="w-full h-full object-cover">`
+                                : generateAiClassroomSvg(aiSeed)
+                            }
                         </div>
                         <div class="absolute inset-0 z-0 bg-gradient-to-r from-wpBlue/95 via-wpBlue/80 to-wpBlue/45"></div>
 
-                        <!-- AI 生成圖片免責聲明角落標記 -->
+                        <!-- 背景圖片來源與 AI 生成圖片免責聲明角落標記 -->
                         <div class="absolute bottom-3 right-3 z-20 flex items-center gap-2 bg-slate-900/80 backdrop-blur-md text-slate-200 px-3 py-1.5 rounded-lg text-[11px] border border-white/15 shadow">
-                            <i class="fa-solid fa-wand-magic-sparkles text-wpGold"></i>
-                            <span>※ 本背景學童與教師畫面為 AI 生成示意圖，僅供教學情境展示，避免肖像權爭議</span>
-                            <button onclick="regenerateAiBackground()" title="切換不同 AI 教室場景" class="ml-1 px-2 py-0.5 bg-white/15 hover:bg-white/25 rounded text-white font-bold transition">
-                                換一幕
-                            </button>
+                            <i class="fa-solid ${hasCustomHeroBg ? 'fa-image' : 'fa-wand-magic-sparkles'} text-wpGold"></i>
+                            <span>${hasCustomHeroBg ? '※ 旺達計劃國際教育中心主題形象背景' : '※ 本背景學童與教師畫面為 AI 生成示意圖，僅供教學情境展示，避免肖像權爭議'}</span>
+                            ${!hasCustomHeroBg ? `
+                                <button onclick="regenerateAiBackground()" title="切換不同 AI 教室場景" class="ml-1 px-2 py-0.5 bg-white/15 hover:bg-white/25 rounded text-white font-bold transition">
+                                    換一幕
+                                </button>
+                            ` : ''}
                         </div>
 
                         <div class="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16 sm:py-24 pb-20">
@@ -2099,11 +1985,14 @@
                         <button onclick="setAdminTab('points_batch')" data-admintab="points_batch" class="admin-tab-btn px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition">
                             <i class="fa-solid fa-coins mr-1.5"></i>學員點數加減帳與批次匯入
                         </button>
+                        <button onclick="setAdminTab('rewards_stock')" data-admintab="rewards_stock" class="admin-tab-btn px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition">
+                            <i class="fa-solid fa-gift mr-1.5"></i>點數兌換禮物與庫存管理
+                        </button>
                         <button onclick="setAdminTab('campuses_qr')" data-admintab="campuses_qr" class="admin-tab-btn px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition">
                             <i class="fa-brands fa-line mr-1.5"></i>雙校聯絡與 LINE QR Code
                         </button>
                         <button onclick="setAdminTab('env_logo')" data-admintab="env_logo" class="admin-tab-btn px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition">
-                            <i class="fa-solid fa-images mr-1.5"></i>教學環境照片與品牌 LOGO
+                            <i class="fa-solid fa-images mr-1.5"></i>主背景・環境照片與 LOGO
                         </button>
                         <button onclick="setAdminTab('inquiries_backup')" data-admintab="inquiries_backup" class="admin-tab-btn px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition">
                             <i class="fa-solid fa-database mr-1.5"></i>預約名單 (${appState.inquiries.length}) 與系統設定
@@ -2339,6 +2228,108 @@
                 return;
             }
 
+            // 分頁 B-2：點數兌換禮物新增與庫存管理系統
+            if (currentAdminTab === 'rewards_stock') {
+                container.innerHTML = `
+                    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+                        <!-- 左側：新增點數兌換禮物表單 -->
+                        <div class="lg:col-span-5 bg-white rounded-3xl p-6 sm:p-8 border border-stone-200 shadow-sm space-y-5">
+                            <h3 class="text-xl font-black text-wpBlue flex items-center gap-2">
+                                <i class="fa-solid fa-plus-circle text-wpRed"></i>
+                                <span>新增點數兌換禮物</span>
+                            </h3>
+                            <p class="text-xs text-slate-600 leading-relaxed">
+                                新增後的禮物將即時同步上架至前台「旺達星際點數銀行」商城，供學員線上扣點兌換。
+                            </p>
+                            <form onsubmit="addNewRewardItem(event)" class="p-5 rounded-2xl bg-wpCream border border-stone-200 space-y-4">
+                                <div>
+                                    <label class="block text-xs font-bold text-slate-600 mb-1">禮物／獎品名稱 *</label>
+                                    <input type="text" id="rwd-new-name" required placeholder="例如：旺達限定帆布探險小提袋" class="w-full px-3.5 py-2.5 rounded-xl border border-stone-300 text-sm bg-white font-bold">
+                                </div>
+                                <div class="grid grid-cols-2 gap-3">
+                                    <div>
+                                        <label class="block text-xs font-bold text-slate-600 mb-1">所需兌換點數 *</label>
+                                        <input type="number" id="rwd-new-cost" required min="1" placeholder="例如：80" class="w-full px-3.5 py-2.5 rounded-xl border border-stone-300 text-sm bg-white font-bold">
+                                    </div>
+                                    <div>
+                                        <label class="block text-xs font-bold text-slate-600 mb-1">初始庫存數量 *</label>
+                                        <input type="number" id="rwd-new-stock" required min="0" placeholder="例如：20" class="w-full px-3.5 py-2.5 rounded-xl border border-stone-300 text-sm bg-white font-bold">
+                                    </div>
+                                </div>
+                                <div class="grid grid-cols-2 gap-3">
+                                    <div>
+                                        <label class="block text-xs font-bold text-slate-600 mb-1">分類標籤 *</label>
+                                        <input type="text" id="rwd-new-tag" required placeholder="例如：限量周邊 / 文具好禮" class="w-full px-3.5 py-2.5 rounded-xl border border-stone-300 text-sm bg-white">
+                                    </div>
+                                    <div>
+                                        <label class="block text-xs font-bold text-slate-600 mb-1">獎品圖示樣式</label>
+                                        <select id="rwd-new-icon" class="w-full px-3.5 py-2.5 rounded-xl border border-stone-300 text-sm bg-white">
+                                            <option value="fa-gift">🎁 禮物盒 (預設)</option>
+                                            <option value="fa-candy-cane">🍬 糖果點心</option>
+                                            <option value="fa-star">⭐ 榮譽星星貼紙</option>
+                                            <option value="fa-pencil">✏️ 精選文具組</option>
+                                            <option value="fa-book">📘 精裝筆記本/書籍</option>
+                                            <option value="fa-dice">🎲 益智桌遊體驗</option>
+                                            <option value="fa-trophy">🏆 領袖榮譽獎盃</option>
+                                        </select>
+                                    </div>
+                                </div>
+                                <button type="submit" class="w-full py-3 rounded-xl bg-wpRed hover:bg-wpRedDark text-white font-black text-xs shadow transition">
+                                    確認新增禮物並上架至商城
+                                </button>
+                            </form>
+                        </div>
+
+                        <!-- 右側：現有禮物列表與即時庫存／點數調整 -->
+                        <div class="lg:col-span-7 bg-white rounded-3xl p-6 sm:p-8 border border-stone-200 shadow-sm space-y-5">
+                            <div class="flex items-center justify-between">
+                                <h3 class="text-xl font-black text-wpBlue flex items-center gap-2">
+                                    <i class="fa-solid fa-boxes-stacked text-wpTeal"></i>
+                                    <span>禮物庫存與兌換門檻管理（共 ${appState.rewards.length} 項）</span>
+                                </h3>
+                            </div>
+                            <div class="space-y-3 max-h-[540px] overflow-y-auto pr-1">
+                                ${appState.rewards.map((r, idx) => `
+                                    <div class="p-4 rounded-2xl bg-wpCream/70 border border-stone-200 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                                        <div class="flex items-center gap-3.5">
+                                            <div class="w-12 h-12 rounded-2xl bg-wpGold/20 text-amber-700 flex items-center justify-center text-xl shrink-0">
+                                                <i class="fa-solid ${r.icon}"></i>
+                                            </div>
+                                            <div class="space-y-1">
+                                                <div class="flex items-center gap-2">
+                                                    <span class="px-2 py-0.5 rounded bg-white border border-stone-200 text-[11px] font-bold text-slate-600">${r.tag}</span>
+                                                    <span class="text-xs font-extrabold ${r.stock > 0 ? 'text-emerald-700' : 'text-wpRed'}">
+                                                        ${r.stock > 0 ? `庫存剩餘：${r.stock} 件` : '● 已售罄待補貨'}
+                                                    </span>
+                                                </div>
+                                                <div class="font-black text-base text-slate-800">${r.name}</div>
+                                            </div>
+                                        </div>
+
+                                        <div class="flex flex-wrap items-center gap-2 shrink-0 bg-white p-2.5 rounded-xl border border-stone-200">
+                                            <div class="flex items-center gap-1 text-xs">
+                                                <span class="text-slate-500 font-bold">點數:</span>
+                                                <input type="number" min="1" value="${r.cost}" onchange="updateRewardCost(${idx}, this.value)" class="w-16 px-2 py-1 rounded border border-stone-300 font-black text-wpRed text-center">
+                                            </div>
+                                            <div class="flex items-center gap-1 text-xs ml-1">
+                                                <span class="text-slate-500 font-bold">庫存:</span>
+                                                <button type="button" onclick="adjustRewardStock(${idx}, -1)" class="w-7 h-7 rounded-lg bg-stone-100 hover:bg-stone-200 font-black text-slate-700">-</button>
+                                                <input type="number" min="0" value="${r.stock}" onchange="setRewardStock(${idx}, this.value)" class="w-14 px-1.5 py-1 rounded border border-stone-300 font-black text-slate-800 text-center">
+                                                <button type="button" onclick="adjustRewardStock(${idx}, 1)" class="w-7 h-7 rounded-lg bg-emerald-100 hover:bg-emerald-200 font-black text-emerald-800">+</button>
+                                            </div>
+                                            <button type="button" onclick="deleteRewardItem(${idx})" class="ml-1 p-1.5 rounded-lg text-slate-400 hover:text-wpRed hover:bg-rose-50 transition" title="刪除此禮物">
+                                                <i class="fa-solid fa-trash"></i>
+                                            </button>
+                                        </div>
+                                    </div>
+                                `).join('')}
+                            </div>
+                        </div>
+                    </div>
+                `;
+                return;
+            }
+
             // 分頁 C：雙校聯絡資訊與官方 LINE QR Code 上傳
             if (currentAdminTab === 'campuses_qr') {
                 container.innerHTML = `
@@ -2365,16 +2356,21 @@
                                             <input type="text" id="camp-lineid-${idx}" value="${c.lineId}" class="w-full px-3.5 py-2.5 rounded-xl border border-stone-300">
                                         </div>
                                     </div>
-                                    <div class="p-4 rounded-2xl bg-emerald-50/70 border border-emerald-200 space-y-3">
-                                        <div class="flex items-center justify-between">
-                                            <span class="text-xs font-black text-emerald-800">上傳此分校官方 LINE QR Code 圖片</span>
-                                            ${c.lineQrImage ? `<button type="button" onclick="clearCampusQr(${idx})" class="text-xs text-wpRed underline">移除圖片</button>` : ''}
+                                    <div class="p-4 rounded-2xl bg-emerald-50/70 border border-emerald-200 flex items-center gap-4">
+                                        <div class="w-24 h-24 rounded-xl bg-white border border-dashed border-emerald-400 flex items-center justify-center overflow-hidden shrink-0">
+                                            ${c.lineQrImage
+                                                ? `<img src="${c.lineQrImage}" alt="${c.name} QR" class="w-full h-full object-contain p-1">`
+                                                : `<span class="text-[10px] text-emerald-700 font-bold text-center px-1">尚未上傳<br>QR Code</span>`
+                                            }
                                         </div>
-                                        <input type="file" accept="image/*" onchange="handleQrUpload(event, ${idx})" class="w-full text-xs text-slate-500 file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-bold file:bg-emerald-700 file:text-white cursor-pointer">
-                                        ${c.lineQrImage ? `<img src="${c.lineQrImage}" class="w-28 h-28 object-contain bg-white p-1.5 rounded-xl border border-emerald-300">` : ''}
+                                        <div class="space-y-2">
+                                            <div class="text-xs font-black text-emerald-900">上傳／更新官方 LINE QR Code</div>
+                                            <input type="file" accept="image/*" onchange="handleQrUpload(event, ${idx})" class="w-full text-xs text-slate-500 file:mr-2 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-bold file:bg-emerald-600 file:text-white cursor-pointer">
+                                            ${c.lineQrImage ? `<button type="button" onclick="clearCampusQr(${idx})" class="text-xs text-wpRed underline font-bold">清除 QR Code 圖片</button>` : ''}
+                                        </div>
                                     </div>
-                                    <button type="button" onclick="saveCampusEdit(${idx})" class="w-full py-3 rounded-xl bg-wpBlue hover:bg-wpBlueLight text-white font-black text-xs transition">
-                                        儲存 ${c.shortName} 設定並同步
+                                    <button type="button" onclick="saveCampusEdit(${idx})" class="w-full py-3 rounded-2xl bg-wpBlue hover:bg-wpBlueLight text-white font-black text-xs shadow transition">
+                                        儲存 ${c.shortName} 聯絡資訊
                                     </button>
                                 </div>
                             </div>
@@ -2384,10 +2380,36 @@
                 return;
             }
 
-            // 分頁 D：教學環境實景照片上傳（附即時預覽框與自動壓縮）及品牌 LOGO 管理
+            // 分頁 D：首頁主背景照片、教學環境實景照片上傳（附即時預覽框與自動壓縮）及品牌 LOGO 管理
             if (currentAdminTab === 'env_logo') {
                 container.innerHTML = `
                     <div class="space-y-6">
+                        <!-- 首頁主視覺背景照片管理 -->
+                        <div class="bg-white rounded-3xl p-6 sm:p-8 border border-stone-200 shadow-sm grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">
+                            <div class="lg:col-span-7 space-y-2.5">
+                                <div class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded bg-wpBlue/10 text-wpBlue text-xs font-black">
+                                    <i class="fa-solid fa-panorama"></i>
+                                    <span>首頁主視覺背景圖片設定</span>
+                                </div>
+                                <h3 class="text-xl font-black text-wpBlue">更換首頁大圖主背景照片</h3>
+                                <p class="text-xs text-slate-600 leading-relaxed">
+                                    可上傳橫幅活動合照、校區形象圖或營隊主題海報作為首頁上方主視覺背景（系統將自動最佳化壓縮，確保手機與電腦載入快速）。
+                                </p>
+                                <div class="flex flex-wrap items-center gap-3 pt-1">
+                                    <input type="file" accept="image/*" onchange="handleHeroBgUpload(event)" class="text-xs text-slate-500 file:mr-3 file:py-2 file:px-4 file:rounded-xl file:border-0 file:text-xs file:font-bold file:bg-wpBlue file:text-white hover:file:bg-wpBlueLight cursor-pointer">
+                                    ${appState.customHeroBgUrl ? `<button type="button" onclick="resetDefaultHeroBg()" class="text-xs text-wpRed underline font-bold">還原預設 AI 教室插畫背景</button>` : ''}
+                                </div>
+                            </div>
+                            <div class="lg:col-span-5">
+                                <div class="w-full h-40 rounded-2xl border border-stone-200 bg-wpBlue overflow-hidden relative flex items-center justify-center">
+                                    ${appState.customHeroBgUrl
+                                        ? `<img src="${appState.customHeroBgUrl}" alt="目前首頁主背景預覽" class="w-full h-full object-cover"><span class="absolute top-2 right-2 px-2.5 py-0.5 rounded bg-emerald-600 text-white text-[10px] font-bold shadow">已套用自訂主背景</span>`
+                                        : `<div class="w-full h-full opacity-90">${generateAiClassroomSvg(aiSeed)}</div><span class="absolute bottom-2 right-2 px-2 py-0.5 rounded bg-slate-900/75 text-white text-[10px]">目前顯示預設 AI 教室情境圖</span>`
+                                    }
+                                </div>
+                            </div>
+                        </div>
+
                         <!-- 品牌 LOGO 管理 -->
                         <div class="bg-white rounded-3xl p-6 sm:p-8 border border-stone-200 shadow-sm flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
                             <div class="space-y-2">
@@ -2711,6 +2733,101 @@
             showToast(`已成功批次匯入並同步 ${count} 筆學員名單與點數紀錄！`, 'success');
         }
 
+        // 點數兌換禮物新增與庫存管理操作函式
+        function addNewRewardItem(e) {
+            e.preventDefault();
+            const name = document.getElementById('rwd-new-name').value.trim();
+            const cost = parseInt(document.getElementById('rwd-new-cost').value, 10);
+            const stock = parseInt(document.getElementById('rwd-new-stock').value, 10);
+            const tag = document.getElementById('rwd-new-tag').value.trim() || '精選好禮';
+            const icon = document.getElementById('rwd-new-icon').value || 'fa-gift';
+
+            if (!name || isNaN(cost) || cost <= 0 || isNaN(stock) || stock < 0) {
+                showToast('請填寫正確的禮物名稱、所需點數與庫存數量', 'error');
+                return;
+            }
+
+            const newReward = {
+                id: 'RWD-' + String(Date.now()).slice(-5),
+                name,
+                cost,
+                stock,
+                icon,
+                tag
+            };
+            appState.rewards.unshift(newReward);
+            saveState();
+            renderAdminTabBody();
+            showToast(`已成功新增禮物「${name}」並上架至商城！`, 'success');
+        }
+
+        function adjustRewardStock(idx, delta) {
+            const target = appState.rewards[idx];
+            if (!target) return;
+            target.stock = Math.max(0, (parseInt(target.stock, 10) || 0) + delta);
+            saveState();
+            renderAdminTabBody();
+            showToast(`已更新「${target.name}」庫存為 ${target.stock} 件`, 'info');
+        }
+
+        function setRewardStock(idx, newVal) {
+            const target = appState.rewards[idx];
+            if (!target) return;
+            const parsed = parseInt(newVal, 10);
+            target.stock = isNaN(parsed) || parsed < 0 ? 0 : parsed;
+            saveState();
+            renderAdminTabBody();
+            showToast(`已將「${target.name}」庫存設定為 ${target.stock} 件`, 'success');
+        }
+
+        function updateRewardCost(idx, newCost) {
+            const target = appState.rewards[idx];
+            if (!target) return;
+            const parsed = parseInt(newCost, 10);
+            if (isNaN(parsed) || parsed <= 0) {
+                showToast('兌換點數必須大於 0', 'error');
+                renderAdminTabBody();
+                return;
+            }
+            target.cost = parsed;
+            saveState();
+            renderAdminTabBody();
+            showToast(`已更新「${target.name}」兌換點數為 ${target.cost} 點`, 'success');
+        }
+
+        function deleteRewardItem(idx) {
+            const target = appState.rewards[idx];
+            if (!target) return;
+            appState.rewards.splice(idx, 1);
+            saveState();
+            renderAdminTabBody();
+            showToast(`已移除禮物「${target.name}」`, 'info');
+        }
+
+        // 首頁主視覺背景照片上傳與還原函式
+        async function handleHeroBgUpload(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+            try {
+                showToast('正在最佳化壓縮首頁主背景圖片...', 'info');
+                const compressedUrl = await compressImageFile(file, 1280, 0.75);
+                appState.customHeroBgUrl = compressedUrl;
+                await saveState();
+                renderAdminTabBody();
+                showToast('首頁主視覺背景照片已成功更新並同步！', 'success');
+            } catch (err) {
+                console.error(err);
+                showToast('主背景圖片讀取失敗，請改選 JPG 或 PNG 格式圖片', 'error');
+            }
+        }
+
+        function resetDefaultHeroBg() {
+            appState.customHeroBgUrl = '';
+            saveState();
+            renderAdminTabBody();
+            showToast('已還原為預設 AI 教室情境背景', 'info');
+        }
+
         async function handleQrUpload(event, campusIdx) {
             const file = event.target.files[0];
             if (!file) return;
@@ -2866,6 +2983,13 @@
             handleBatchCsvFile,
             parseBatchRows,
             confirmBatchImport,
+            addNewRewardItem,
+            adjustRewardStock,
+            setRewardStock,
+            updateRewardCost,
+            deleteRewardItem,
+            handleHeroBgUpload,
+            resetDefaultHeroBg,
             handleQrUpload,
             clearCampusQr,
             saveCampusEdit,
