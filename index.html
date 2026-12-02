@@ -478,6 +478,12 @@
                 merged.environmentInfo = merged.environmentInfo.map((item, idx) => Object.assign({}, DEFAULT_DATA.environmentInfo[idx] || {}, item));
             }
             if (!Array.isArray(merged.customCourses)) merged.customCourses = JSON.parse(JSON.stringify(DEFAULT_DATA.customCourses));
+            if (!Array.isArray(merged.summerWeeks) || merged.summerWeeks.length === 0) {
+                merged.summerWeeks = JSON.parse(JSON.stringify(DEFAULT_DATA.summerWeeks));
+            }
+            if (!Array.isArray(merged.winterDays) || merged.winterDays.length === 0) {
+                merged.winterDays = JSON.parse(JSON.stringify(DEFAULT_DATA.winterDays));
+            }
             if (!Array.isArray(merged.students)) merged.students = JSON.parse(JSON.stringify(DEFAULT_DATA.students));
             if (!Array.isArray(merged.rewards)) merged.rewards = JSON.parse(JSON.stringify(DEFAULT_DATA.rewards));
             if (!Array.isArray(merged.inquiries)) merged.inquiries = JSON.parse(JSON.stringify(DEFAULT_DATA.inquiries));
@@ -1905,24 +1911,31 @@
                                 </div>
                             </div>
                         </div>
-                    ` : ''}
+                    ` : `
+                        <div class="max-w-2xl mx-auto bg-white rounded-3xl p-8 border border-stone-200 text-center space-y-3 text-slate-500 text-sm">
+                            <i class="fa-solid fa-wallet text-3xl text-wpGold"></i>
+                            <p class="font-bold text-slate-700">請輸入學員編號查詢個人點數存摺與可兌換獎勵</p>
+                            <p class="text-xs">若您尚無學號或忘記編號，歡迎洽詢大新校或賴厝校櫃台老師協助查詢。</p>
+                        </div>
+                    `}
                 </div>
             `;
         }
 
         // =====================================================================
-        // 頁面 6：教務管理後台（安全密碼登入、不露出密碼、批次匯入學員點數、課程上下架）
+        // 頁面 6：教務管理後台（密碼驗證登入、分齡/暑期/寒假課綱增減編輯、批次匯入與禮物庫存）
         // =====================================================================
         function handleAdminLogin(e) {
             e.preventDefault();
-            const pwdInput = document.getElementById('admin-password-input');
-            const val = pwdInput ? pwdInput.value : '';
-            if (val === appState.adminPassword) {
+            const pwdInput = document.getElementById('admin-pwd-input');
+            const enteredPwd = pwdInput ? pwdInput.value.trim() : '';
+            const expectedPwd = appState.adminPassword || DEFAULT_ADMIN_PWD;
+            if (enteredPwd && enteredPwd === expectedPwd) {
                 isAdminAuthenticated = true;
-                showToast('歡迎進入旺達計劃教務管理後台！', 'success');
+                showToast('已通過教務管理後台驗證', 'success');
                 renderAdminPage();
             } else {
-                showToast('管理密碼錯誤，請重新確認！', 'error');
+                showToast('管理密碼錯誤，請重新確認後再試', 'error');
             }
         }
 
@@ -1935,30 +1948,35 @@
         function setAdminTab(tab) {
             currentAdminTab = tab;
             renderAdminTabBody();
+            document.querySelectorAll('.admin-tab-btn').forEach(btn => {
+                if (btn.getAttribute('data-admin-tab') === tab) {
+                    btn.className = 'admin-tab-btn px-4 py-2.5 rounded-2xl text-xs sm:text-sm font-black bg-wpBlue text-white shadow transition';
+                } else {
+                    btn.className = 'admin-tab-btn px-4 py-2.5 rounded-2xl text-xs sm:text-sm font-bold bg-white text-slate-700 border border-stone-200 hover:bg-stone-100 transition';
+                }
+            });
         }
 
         function renderAdminPage() {
             const root = document.getElementById('app-root');
-
-            // 未登入狀態：僅顯示安全密碼驗證表單（不露出任何密碼與一鍵登入按鈕）
             if (!isAdminAuthenticated) {
                 root.innerHTML = `
                     <div class="max-w-md mx-auto px-4 py-16 page-transition">
-                        <div class="bg-white rounded-3xl p-8 border border-stone-200 shadow-lg space-y-6 text-center">
-                            <div class="w-16 h-16 rounded-2xl bg-wpBlue text-wpGold flex items-center justify-center text-2xl mx-auto shadow">
-                                <i class="fa-solid fa-user-shield"></i>
+                        <div class="bg-white rounded-3xl p-8 border border-stone-200 shadow-lg space-y-6">
+                            <div class="text-center space-y-2">
+                                <div class="w-14 h-14 rounded-2xl bg-wpRed/10 text-wpRed flex items-center justify-center text-2xl mx-auto">
+                                    <i class="fa-solid fa-user-shield"></i>
+                                </div>
+                                <h2 class="text-2xl font-black text-wpBlue">教務管理後台登入</h2>
+                                <p class="text-xs text-slate-500">請輸入教務管理密碼以進行課程課綱、點數加減帳與全站內容編輯。</p>
                             </div>
-                            <div class="space-y-1.5">
-                                <h2 class="text-2xl font-black text-wpBlue">教務管理後台驗證</h2>
-                                <p class="text-xs text-slate-500">本專區僅限旺達計劃國際教育中心授權行政與教師人員操作</p>
-                            </div>
-                            <form onsubmit="handleAdminLogin(event)" class="space-y-4 text-left">
+                            <form onsubmit="handleAdminLogin(event)" class="space-y-4">
                                 <div>
-                                    <label class="block text-xs font-bold text-slate-600 mb-1.5">請輸入後台管理密碼</label>
-                                    <input type="password" id="admin-password-input" required autocomplete="current-password" class="w-full px-4 py-3.5 rounded-2xl border border-stone-300 focus:border-wpBlue focus:outline-none text-sm font-bold">
+                                    <label class="block text-xs font-bold text-slate-600 mb-1.5">管理密碼</label>
+                                    <input type="password" id="admin-pwd-input" required autocomplete="current-password" class="w-full px-4 py-3 rounded-xl border border-stone-300 focus:border-wpBlue focus:outline-none text-sm font-bold">
                                 </div>
                                 <button type="submit" class="w-full py-3.5 rounded-2xl bg-wpBlue hover:bg-wpBlueLight text-white font-black text-sm shadow transition">
-                                    驗證並進入後台系統
+                                    驗證並進入後台
                                 </button>
                             </form>
                         </div>
@@ -1967,132 +1985,234 @@
                 return;
             }
 
-            // 已登入狀態：渲染後台功能主框架
+            const adminTabs = [
+                { id: 'courses_content', label: '課程課綱與網站文案', icon: 'fa-book-open' },
+                { id: 'points_batch', label: '學員點數與批次匯入', icon: 'fa-coins' },
+                { id: 'rewards_stock', label: '兌換禮物與庫存管理', icon: 'fa-gift' },
+                { id: 'campuses_qr', label: '雙校據點與 LINE QR', icon: 'fa-qrcode' },
+                { id: 'env_logo', label: '主背景・環境照片與 LOGO', icon: 'fa-images' },
+                { id: 'inquiries_backup', label: '預約名單與備份設定', icon: 'fa-database' }
+            ];
+
             root.innerHTML = `
-                <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-6 page-transition">
-                    <div class="bg-white rounded-3xl p-6 border border-stone-200 shadow-sm flex flex-col md:flex-row md:items-center justify-between gap-4">
+                <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 space-y-8 page-transition">
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-stone-200 pb-5">
                         <div>
-                            <div class="flex items-center gap-2">
-                                <span class="px-2.5 py-0.5 rounded bg-wpRed text-white text-xs font-black">ADMIN CONSOLE</span>
-                                <h2 class="text-2xl font-black text-wpBlue">旺達計劃・教務與網站管理後台</h2>
-                            </div>
-                            <p class="text-xs text-slate-500 mt-1">所有修改皆會自動寫入快取並即時同步至雲端資料庫，確保全校與家長裝置資訊一致。</p>
+                            <span class="px-3 py-1 rounded-full bg-wpRed/10 text-wpRed font-extrabold text-xs">ADMIN CONSOLE</span>
+                            <h2 class="text-2xl sm:text-3xl font-black text-wpBlue mt-1.5">旺達計劃教務與網站管理後台</h2>
                         </div>
-                        <button onclick="handleAdminLogout()" class="px-4 py-2.5 rounded-xl border border-stone-300 text-slate-700 hover:bg-stone-100 text-xs font-bold self-start md:self-auto">
-                            <i class="fa-solid fa-right-from-bracket mr-1.5"></i>安全登出後台
+                        <button type="button" onclick="handleAdminLogout()" class="px-4 py-2.5 rounded-xl border border-stone-300 bg-white hover:bg-stone-100 text-slate-700 text-xs font-bold self-start sm:self-auto transition">
+                            <i class="fa-solid fa-right-from-bracket mr-1.5 text-wpRed"></i>登出管理後台
                         </button>
                     </div>
 
-                    <!-- 後台五大功能分頁 -->
                     <div class="flex flex-wrap gap-2">
-                        <button onclick="setAdminTab('courses_content')" data-admintab="courses_content" class="admin-tab-btn px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition">
-                            <i class="fa-solid fa-pen-to-square mr-1.5"></i>課程上下架與網站文案
-                        </button>
-                        <button onclick="setAdminTab('points_batch')" data-admintab="points_batch" class="admin-tab-btn px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition">
-                            <i class="fa-solid fa-coins mr-1.5"></i>學員點數加減帳與批次匯入
-                        </button>
-                        <button onclick="setAdminTab('rewards_stock')" data-admintab="rewards_stock" class="admin-tab-btn px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition">
-                            <i class="fa-solid fa-gift mr-1.5"></i>點數兌換禮物與庫存管理
-                        </button>
-                        <button onclick="setAdminTab('campuses_qr')" data-admintab="campuses_qr" class="admin-tab-btn px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition">
-                            <i class="fa-brands fa-line mr-1.5"></i>雙校聯絡與 LINE QR Code
-                        </button>
-                        <button onclick="setAdminTab('env_logo')" data-admintab="env_logo" class="admin-tab-btn px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition">
-                            <i class="fa-solid fa-images mr-1.5"></i>主背景・環境照片與 LOGO
-                        </button>
-                        <button onclick="setAdminTab('inquiries_backup')" data-admintab="inquiries_backup" class="admin-tab-btn px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition">
-                            <i class="fa-solid fa-database mr-1.5"></i>預約名單 (${appState.inquiries.length}) 與系統設定
-                        </button>
+                        ${adminTabs.map(t => `
+                            <button type="button" data-admin-tab="${t.id}" onclick="setAdminTab('${t.id}')" class="admin-tab-btn px-4 py-2.5 rounded-2xl text-xs sm:text-sm font-bold ${currentAdminTab === t.id ? 'bg-wpBlue text-white shadow' : 'bg-white text-slate-700 border border-stone-200 hover:bg-stone-100'} transition">
+                                <i class="fa-solid ${t.icon} mr-1.5"></i>${t.label}
+                            </button>
+                        `).join('')}
                     </div>
 
-                    <div id="admin-tab-body" class="space-y-6"></div>
+                    <div id="admin-tab-body"></div>
                 </div>
             `;
+
             renderAdminTabBody();
         }
 
         function renderAdminTabBody() {
-            document.querySelectorAll('.admin-tab-btn').forEach(btn => {
-                if (btn.getAttribute('data-admintab') === currentAdminTab) {
-                    btn.classList.add('bg-wpBlue', 'text-white', 'shadow-sm');
-                    btn.classList.remove('bg-white', 'text-slate-700', 'border', 'border-stone-200');
-                } else {
-                    btn.classList.remove('bg-wpBlue', 'text-white', 'shadow-sm');
-                    btn.classList.add('bg-white', 'text-slate-700', 'border', 'border-stone-200');
-                }
-            });
-
             const container = document.getElementById('admin-tab-body');
             if (!container) return;
 
-            // 分頁 A：課程項目新增、前台顯示/隱藏即時控制與全站文案編輯
+            // 分頁 A：課程項目新增、編輯、前台顯示/隱藏即時控制、暑期/寒假課綱增減編輯與全站文案編輯
             if (currentAdminTab === 'courses_content') {
                 container.innerHTML = `
-                    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
-                        <!-- 左側：新增課程項目與前台顯示開關管理 -->
-                        <div class="lg:col-span-7 bg-white rounded-3xl p-6 sm:p-8 border border-stone-200 shadow-sm space-y-6">
-                            <h3 class="text-xl font-black text-wpBlue flex items-center gap-2">
-                                <i class="fa-solid fa-layer-group text-wpRed"></i>
-                                <span>特色課程項目管理（控制前台顯示／隱藏）</span>
-                            </h3>
-
-                            <!-- 新增課程表單 -->
-                            <form onsubmit="addNewCustomCourse(event)" class="p-5 rounded-2xl bg-wpCream border border-stone-200 space-y-4">
-                                <div class="text-sm font-black text-slate-800">＋ 新增課程項目與說明</div>
-                                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                                    <div>
-                                        <label class="block text-xs font-bold text-slate-600 mb-1">課程名稱 *</label>
-                                        <input type="text" id="new-crs-title" required placeholder="例如：2026 秋季自然發音先修班" class="w-full px-3.5 py-2.5 rounded-xl border border-stone-300 text-sm bg-white">
-                                    </div>
-                                    <div>
-                                        <label class="block text-xs font-bold text-slate-600 mb-1">適讀分類標籤 *</label>
-                                        <input type="text" id="new-crs-cat" required placeholder="例如：學齡前 (5-6歲) / 國小中高年級" class="w-full px-3.5 py-2.5 rounded-xl border border-stone-300 text-sm bg-white">
-                                    </div>
-                                    <div class="sm:col-span-2">
-                                        <label class="block text-xs font-bold text-slate-600 mb-1">上課時段與班別說明 *</label>
-                                        <input type="text" id="new-crs-sched" required placeholder="例如：每週三、五 16:30 - 18:00（大新校・賴厝校同步招生）" class="w-full px-3.5 py-2.5 rounded-xl border border-stone-300 text-sm bg-white">
-                                    </div>
-                                    <div class="sm:col-span-2">
-                                        <label class="block text-xs font-bold text-slate-600 mb-1">課程詳細說明內容 *</label>
-                                        <textarea id="new-crs-summary" rows="2" required placeholder="請輸入課程教學目標、教材特色與適合對象說明..." class="w-full px-3.5 py-2.5 rounded-xl border border-stone-300 text-sm bg-white"></textarea>
-                                    </div>
-                                    <div class="sm:col-span-2">
-                                        <label class="block text-xs font-bold text-slate-600 mb-1">課程亮點標籤（請以逗號分隔）</label>
-                                        <input type="text" id="new-crs-tags" placeholder="例如：外師互動, 小班制教學, 學習歷程紀錄" class="w-full px-3.5 py-2.5 rounded-xl border border-stone-300 text-sm bg-white">
-                                    </div>
-                                </div>
-                                <div class="flex items-center justify-between pt-1">
-                                    <label class="inline-flex items-center gap-2 text-xs font-bold text-slate-700 cursor-pointer">
-                                        <input type="checkbox" id="new-crs-visible" checked class="w-4 h-4 rounded text-wpBlue">
-                                        <span>建立後立即於前台公開顯示</span>
-                                    </label>
-                                    <button type="submit" class="px-5 py-2.5 rounded-xl bg-wpRed hover:bg-wpRedDark text-white text-xs font-black transition">
-                                        確認新增課程
+                    <div class="space-y-6">
+                        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+                            <!-- 左側：新增／編輯特色課程項目與前台顯示開關管理 -->
+                            <div class="lg:col-span-7 bg-white rounded-3xl p-6 sm:p-8 border border-stone-200 shadow-sm space-y-6">
+                                <div class="flex items-center justify-between gap-2">
+                                    <h3 class="text-xl font-black text-wpBlue flex items-center gap-2">
+                                        <i class="fa-solid fa-layer-group text-wpRed"></i>
+                                        <span>分齡與特色課程項目管理（新增／編輯／增減／上下架）</span>
+                                    </h3>
+                                    <button type="button" onclick="resetCourseFormMode()" id="crs-cancel-edit-btn" class="hidden px-3 py-1 rounded-lg bg-stone-200 text-slate-700 text-xs font-bold hover:bg-stone-300">
+                                        取消編輯
                                     </button>
                                 </div>
-                            </form>
 
-                            <!-- 現有課程列表與顯示開關 -->
-                            <div class="space-y-3">
-                                <div class="text-xs font-bold text-slate-500">目前已建立之課程列表（點擊右側按鈕可即時切換前台顯示／隱藏）：</div>
-                                ${appState.customCourses.map((crs, idx) => `
-                                    <div class="p-4 rounded-2xl border ${crs.visible ? 'bg-white border-stone-200' : 'bg-stone-100/80 border-stone-200 opacity-75'} flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-                                        <div class="space-y-1">
-                                            <div class="flex items-center gap-2">
-                                                <span class="px-2 py-0.5 rounded text-[11px] font-bold ${crs.visible ? 'bg-emerald-100 text-emerald-800' : 'bg-stone-300 text-slate-700'}">
-                                                    ${crs.visible ? '● 前台顯示中' : '○ 已隱藏'}
-                                                </span>
-                                                <span class="text-xs font-bold text-wpBlue">${crs.category}</span>
-                                            </div>
-                                            <div class="font-black text-base text-slate-800">${crs.title}</div>
-                                            <div class="text-xs text-slate-500">${crs.schedule}</div>
+                                <!-- 新增／編輯課程表單 -->
+                                <form onsubmit="saveCustomCourseForm(event)" class="p-5 rounded-2xl bg-wpCream border border-stone-200 space-y-4">
+                                    <input type="hidden" id="edit-crs-idx" value="-1">
+                                    <div id="crs-form-heading" class="text-sm font-black text-slate-800">＋ 新增課程項目與說明</div>
+                                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                                        <div>
+                                            <label class="block text-xs font-bold text-slate-600 mb-1">課程名稱 *</label>
+                                            <input type="text" id="new-crs-title" required placeholder="例如：2026 秋季自然發音先修班" class="w-full px-3.5 py-2.5 rounded-xl border border-stone-300 text-sm bg-white">
                                         </div>
-                                        <div class="flex items-center gap-2 shrink-0">
-                                            <button type="button" onclick="toggleCourseVisibility(${idx})" class="px-3.5 py-2 rounded-xl text-xs font-black transition ${crs.visible ? 'bg-amber-100 text-amber-800 hover:bg-amber-200' : 'bg-emerald-600 text-white hover:bg-emerald-700'}">
-                                                ${crs.visible ? '設為隱藏' : '設為顯示'}
+                                        <div>
+                                            <label class="block text-xs font-bold text-slate-600 mb-1">分齡／適讀分類標籤 *</label>
+                                            <input type="text" id="new-crs-cat" required placeholder="例如：學齡前 (5-6歲) / 國小中高年級" class="w-full px-3.5 py-2.5 rounded-xl border border-stone-300 text-sm bg-white">
+                                        </div>
+                                        <div class="sm:col-span-2">
+                                            <label class="block text-xs font-bold text-slate-600 mb-1">上課時段與班別說明 *</label>
+                                            <input type="text" id="new-crs-sched" required placeholder="例如：每週三、五 16:30 - 18:00（大新校・賴厝校同步招生）" class="w-full px-3.5 py-2.5 rounded-xl border border-stone-300 text-sm bg-white">
+                                        </div>
+                                        <div class="sm:col-span-2">
+                                            <label class="block text-xs font-bold text-slate-600 mb-1">課程詳細說明內容 *</label>
+                                            <textarea id="new-crs-summary" rows="2" required placeholder="請輸入課程教學目標、教材特色與適合對象說明..." class="w-full px-3.5 py-2.5 rounded-xl border border-stone-300 text-sm bg-white"></textarea>
+                                        </div>
+                                        <div class="sm:col-span-2">
+                                            <label class="block text-xs font-bold text-slate-600 mb-1">課程亮點標籤（請以逗號分隔）</label>
+                                            <input type="text" id="new-crs-tags" placeholder="例如：外師互動, 小班制教學, 學習歷程紀錄" class="w-full px-3.5 py-2.5 rounded-xl border border-stone-300 text-sm bg-white">
+                                        </div>
+                                    </div>
+                                    <div class="flex items-center justify-between pt-1">
+                                        <label class="inline-flex items-center gap-2 text-xs font-bold text-slate-700 cursor-pointer">
+                                            <input type="checkbox" id="new-crs-visible" checked class="w-4 h-4 rounded text-wpBlue">
+                                            <span>於前台公開顯示</span>
+                                        </label>
+                                        <button type="submit" id="crs-submit-btn" class="px-5 py-2.5 rounded-xl bg-wpRed hover:bg-wpRedDark text-white text-xs font-black transition">
+                                            確認新增課程
+                                        </button>
+                                    </div>
+                                </form>
+
+                                <!-- 現有課程列表、編輯與顯示開關 -->
+                                <div class="space-y-3 max-h-[460px] overflow-y-auto pr-1">
+                                    <div class="text-xs font-bold text-slate-500">目前已建立之課程列表（共 ${appState.customCourses.length} 門）：</div>
+                                    ${appState.customCourses.map((crs, idx) => `
+                                        <div class="p-4 rounded-2xl border ${crs.visible ? 'bg-white border-stone-200' : 'bg-stone-100/80 border-stone-200 opacity-75'} flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                                            <div class="space-y-1">
+                                                <div class="flex items-center gap-2">
+                                                    <span class="px-2 py-0.5 rounded text-[11px] font-bold ${crs.visible ? 'bg-emerald-100 text-emerald-800' : 'bg-stone-300 text-slate-700'}">
+                                                        ${crs.visible ? '● 前台顯示中' : '○ 已隱藏'}
+                                                    </span>
+                                                    <span class="text-xs font-bold text-wpBlue">${crs.category}</span>
+                                                </div>
+                                                <div class="font-black text-base text-slate-800">${crs.title}</div>
+                                                <div class="text-xs text-slate-500">${crs.schedule}</div>
+                                                <p class="text-xs text-slate-600 line-clamp-2">${crs.summary}</p>
+                                            </div>
+                                            <div class="flex items-center gap-2 shrink-0">
+                                                <button type="button" onclick="startEditCustomCourse(${idx})" class="px-3 py-2 rounded-xl bg-wpBlue/10 text-wpBlue hover:bg-wpBlue hover:text-white text-xs font-black transition">
+                                                    <i class="fa-solid fa-pen mr-1"></i>編輯
+                                                </button>
+                                                <button type="button" onclick="toggleCourseVisibility(${idx})" class="px-3 py-2 rounded-xl text-xs font-black transition ${crs.visible ? 'bg-amber-100 text-amber-800 hover:bg-amber-200' : 'bg-emerald-600 text-white hover:bg-emerald-700'}">
+                                                    ${crs.visible ? '設為隱藏' : '設為顯示'}
+                                                </button>
+                                                <button type="button" onclick="deleteCustomCourse(${idx})" class="p-2 rounded-xl text-slate-400 hover:text-wpRed hover:bg-rose-50 transition" title="刪除此課程">
+                                                    <i class="fa-solid fa-trash"></i>
+                                                </button>
+                                            </div>
+                                        </div>
+                                    `).join('')}
+                                </div>
+                            </div>
+
+                            <!-- 右側：全站核心文案與櫃台洽詢提示編輯 -->
+                            <div class="lg:col-span-5 bg-white rounded-3xl p-6 sm:p-8 border border-stone-200 shadow-sm space-y-5">
+                                <h3 class="text-xl font-black text-wpBlue flex items-center gap-2">
+                                    <i class="fa-solid fa-file-lines text-wpTeal"></i>
+                                    <span>網站主視覺與教育理念文案編輯</span>
+                                </h3>
+                                <div class="space-y-4 text-sm">
+                                    <div>
+                                        <label class="block text-xs font-bold text-slate-500 mb-1">首頁頂部標籤</label>
+                                        <input type="text" id="edit-hero-badge" class="w-full px-3.5 py-2.5 rounded-xl border border-stone-300">
+                                    </div>
+                                    <div>
+                                        <label class="block text-xs font-bold text-slate-500 mb-1">首頁主標題</label>
+                                        <input type="text" id="edit-hero-title" class="w-full px-3.5 py-2.5 rounded-xl border border-stone-300">
+                                    </div>
+                                    <div>
+                                        <label class="block text-xs font-bold text-slate-500 mb-1">首頁副標題</label>
+                                        <textarea id="edit-hero-subtitle" rows="3" class="w-full px-3.5 py-2.5 rounded-xl border border-stone-300"></textarea>
+                                    </div>
+                                    <div>
+                                        <label class="block text-xs font-bold text-slate-500 mb-1">教育理念標題</label>
+                                        <input type="text" id="edit-phil-title" class="w-full px-3.5 py-2.5 rounded-xl border border-stone-300">
+                                    </div>
+                                    <div>
+                                        <label class="block text-xs font-bold text-slate-500 mb-1">教育理念與計畫緣起內文</label>
+                                        <textarea id="edit-phil-body" rows="4" class="w-full px-3.5 py-2.5 rounded-xl border border-stone-300"></textarea>
+                                    </div>
+                                    <div>
+                                        <label class="block text-xs font-bold text-slate-500 mb-1">暑期營隊櫃台洽詢提示文案</label>
+                                        <textarea id="edit-summer-notice" rows="2" class="w-full px-3.5 py-2.5 rounded-xl border border-stone-300"></textarea>
+                                    </div>
+                                    <div>
+                                        <label class="block text-xs font-bold text-slate-500 mb-1">寒假營隊櫃台洽詢提示文案</label>
+                                        <textarea id="edit-winter-notice" rows="2" class="w-full px-3.5 py-2.5 rounded-xl border border-stone-300"></textarea>
+                                    </div>
+                                    <button type="button" onclick="saveSiteContentEdits()" class="w-full py-3.5 rounded-2xl bg-wpBlue hover:bg-wpBlueLight text-white font-black text-sm shadow transition">
+                                        儲存並同步全站文案
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- 下方區塊：2026 暑期八週主題課綱 增減與編輯 -->
+                        <div class="bg-white rounded-3xl p-6 sm:p-8 border border-stone-200 shadow-sm space-y-5">
+                            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-stone-100 pb-4">
+                                <div>
+                                    <span class="px-2.5 py-0.5 rounded bg-rose-100 text-wpRed text-xs font-black">SUMMER CURRICULUM</span>
+                                    <h3 class="text-xl font-black text-wpBlue mt-1">2026 暑期主題課綱各項編輯與增減（共 ${appState.summerWeeks.length} 週）</h3>
+                                </div>
+                                <button type="button" onclick="addSummerWeekItem()" class="px-4 py-2.5 rounded-xl bg-wpRed hover:bg-wpRedDark text-white text-xs font-black transition self-start sm:self-auto">
+                                    <i class="fa-solid fa-plus mr-1"></i>新增一週暑期課綱項目
+                                </button>
+                            </div>
+
+                            <div class="space-y-4">
+                                ${appState.summerWeeks.map((w, idx) => `
+                                    <div class="p-5 rounded-2xl bg-wpCream/80 border border-stone-200 space-y-3">
+                                        <div class="flex items-center justify-between gap-2">
+                                            <span class="text-xs font-black text-wpBlue bg-white px-3 py-1 rounded-lg border border-stone-200">
+                                                項目 #${idx + 1}：${w.week} (${w.title})
+                                            </span>
+                                            <button type="button" onclick="deleteSummerWeekItem(${idx})" class="px-3 py-1 rounded-lg text-xs font-bold text-wpRed hover:bg-rose-100 transition">
+                                                <i class="fa-solid fa-trash mr-1"></i>刪除此週
                                             </button>
-                                            <button type="button" onclick="deleteCustomCourse(${idx})" class="p-2 rounded-xl text-slate-400 hover:text-wpRed hover:bg-rose-50 transition" title="刪除此課程">
-                                                <i class="fa-solid fa-trash"></i>
+                                        </div>
+                                        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
+                                            <div>
+                                                <label class="block font-bold text-slate-500 mb-1">週次代號</label>
+                                                <input type="text" id="sum-week-${idx}" value="${w.week}" class="w-full px-3 py-2 rounded-xl border border-stone-300 bg-white font-bold">
+                                            </div>
+                                            <div>
+                                                <label class="block font-bold text-slate-500 mb-1">日期區間</label>
+                                                <input type="text" id="sum-date-${idx}" value="${w.date}" class="w-full px-3 py-2 rounded-xl border border-stone-300 bg-white">
+                                            </div>
+                                            <div>
+                                                <label class="block font-bold text-slate-500 mb-1">月份主軸</label>
+                                                <input type="text" id="sum-month-${idx}" value="${w.month}" class="w-full px-3 py-2 rounded-xl border border-stone-300 bg-white">
+                                            </div>
+                                            <div class="sm:col-span-2">
+                                                <label class="block font-bold text-slate-500 mb-1">本週課程標題</label>
+                                                <input type="text" id="sum-title-${idx}" value="${w.title}" class="w-full px-3 py-2 rounded-xl border border-stone-300 bg-white font-bold">
+                                            </div>
+                                            <div>
+                                                <label class="block font-bold text-slate-500 mb-1">關鍵字標籤（逗號分隔）</label>
+                                                <input type="text" id="sum-kw-${idx}" value="${(w.keywords || []).join(', ')}" class="w-full px-3 py-2 rounded-xl border border-stone-300 bg-white">
+                                            </div>
+                                            <div class="sm:col-span-3">
+                                                <label class="block font-bold text-slate-500 mb-1">探索議題</label>
+                                                <input type="text" id="sum-topic-${idx}" value="${w.topic}" class="w-full px-3 py-2 rounded-xl border border-stone-300 bg-white">
+                                            </div>
+                                            <div>
+                                                <label class="block font-bold text-slate-500 mb-1">週間目標（逗號分隔）</label>
+                                                <input type="text" id="sum-targets-${idx}" value="${(w.targets || []).join(', ')}" class="w-full px-3 py-2 rounded-xl border border-stone-300 bg-white">
+                                            </div>
+                                            <div class="sm:col-span-2">
+                                                <label class="block font-bold text-slate-500 mb-1">戶外踏查／同場加映</label>
+                                                <input type="text" id="sum-outdoor-${idx}" value="${w.outdoor}" class="w-full px-3 py-2 rounded-xl border border-stone-300 bg-white">
+                                            </div>
+                                        </div>
+                                        <div class="flex justify-end pt-1">
+                                            <button type="button" onclick="saveSummerWeekItem(${idx})" class="px-4 py-2 rounded-xl bg-wpBlue hover:bg-wpBlueLight text-white text-xs font-black transition">
+                                                儲存此週課綱變更
                                             </button>
                                         </div>
                                     </div>
@@ -2100,44 +2220,52 @@
                             </div>
                         </div>
 
-                        <!-- 右側：全站核心文案與櫃台洽詢提示編輯 -->
-                        <div class="lg:col-span-5 bg-white rounded-3xl p-6 sm:p-8 border border-stone-200 shadow-sm space-y-5">
-                            <h3 class="text-xl font-black text-wpBlue flex items-center gap-2">
-                                <i class="fa-solid fa-file-lines text-wpTeal"></i>
-                                <span>網站主視覺與教育理念文案編輯</span>
-                            </h3>
-                            <div class="space-y-4 text-sm">
+                        <!-- 下方區塊：2027 寒假未來領袖雙週培訓營 增減與編輯 -->
+                        <div class="bg-white rounded-3xl p-6 sm:p-8 border border-stone-200 shadow-sm space-y-5">
+                            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-stone-100 pb-4">
                                 <div>
-                                    <label class="block text-xs font-bold text-slate-500 mb-1">首頁頂部標籤</label>
-                                    <input type="text" id="edit-hero-badge" class="w-full px-3.5 py-2.5 rounded-xl border border-stone-300">
+                                    <span class="px-2.5 py-0.5 rounded bg-indigo-100 text-indigo-800 text-xs font-black">WINTER LEADERSHIP CAMP</span>
+                                    <h3 class="text-xl font-black text-wpBlue mt-1">2027 寒假領袖營課程各項編輯與增減（共 ${appState.winterDays.length} 堂／日）</h3>
                                 </div>
-                                <div>
-                                    <label class="block text-xs font-bold text-slate-500 mb-1">首頁主標題</label>
-                                    <input type="text" id="edit-hero-title" class="w-full px-3.5 py-2.5 rounded-xl border border-stone-300">
-                                </div>
-                                <div>
-                                    <label class="block text-xs font-bold text-slate-500 mb-1">首頁副標題</label>
-                                    <textarea id="edit-hero-subtitle" rows="3" class="w-full px-3.5 py-2.5 rounded-xl border border-stone-300"></textarea>
-                                </div>
-                                <div>
-                                    <label class="block text-xs font-bold text-slate-500 mb-1">教育理念標題</label>
-                                    <input type="text" id="edit-phil-title" class="w-full px-3.5 py-2.5 rounded-xl border border-stone-300">
-                                </div>
-                                <div>
-                                    <label class="block text-xs font-bold text-slate-500 mb-1">教育理念與計畫緣起內文</label>
-                                    <textarea id="edit-phil-body" rows="4" class="w-full px-3.5 py-2.5 rounded-xl border border-stone-300"></textarea>
-                                </div>
-                                <div>
-                                    <label class="block text-xs font-bold text-slate-500 mb-1">暑期營隊櫃台洽詢提示文案</label>
-                                    <textarea id="edit-summer-notice" rows="2" class="w-full px-3.5 py-2.5 rounded-xl border border-stone-300"></textarea>
-                                </div>
-                                <div>
-                                    <label class="block text-xs font-bold text-slate-500 mb-1">寒假營隊櫃台洽詢提示文案</label>
-                                    <textarea id="edit-winter-notice" rows="2" class="w-full px-3.5 py-2.5 rounded-xl border border-stone-300"></textarea>
-                                </div>
-                                <button type="button" onclick="saveSiteContentEdits()" class="w-full py-3.5 rounded-2xl bg-wpBlue hover:bg-wpBlueLight text-white font-black text-sm shadow transition">
-                                    儲存並同步全站文案
+                                <button type="button" onclick="addWinterDayItem()" class="px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-black transition self-start sm:self-auto">
+                                    <i class="fa-solid fa-plus mr-1"></i>新增一項寒假營課程
                                 </button>
+                            </div>
+
+                            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                ${appState.winterDays.map((d, idx) => `
+                                    <div class="p-4 rounded-2xl bg-slate-50 border border-slate-200 space-y-2.5 text-xs">
+                                        <div class="flex items-center justify-between gap-2">
+                                            <span class="font-black text-indigo-800">第 ${idx + 1} 項課程</span>
+                                            <button type="button" onclick="deleteWinterDayItem(${idx})" class="px-2.5 py-1 rounded-lg text-wpRed hover:bg-rose-100 font-bold transition">
+                                                <i class="fa-solid fa-trash mr-1"></i>刪除
+                                            </button>
+                                        </div>
+                                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                                            <div>
+                                                <label class="block font-bold text-slate-500 mb-1">日期／天次</label>
+                                                <input type="text" id="win-day-${idx}" value="${d.day}" class="w-full px-3 py-2 rounded-xl border border-stone-300 bg-white font-bold">
+                                            </div>
+                                            <div>
+                                                <label class="block font-bold text-slate-500 mb-1">課程主題標題</label>
+                                                <input type="text" id="win-title-${idx}" value="${d.title}" class="w-full px-3 py-2 rounded-xl border border-stone-300 bg-white font-bold">
+                                            </div>
+                                            <div class="sm:col-span-2">
+                                                <label class="block font-bold text-slate-500 mb-1">課程活動與引導內容</label>
+                                                <textarea id="win-content-${idx}" rows="2" class="w-full px-3 py-2 rounded-xl border border-stone-300 bg-white">${d.content}</textarea>
+                                            </div>
+                                            <div class="sm:col-span-2">
+                                                <label class="block font-bold text-slate-500 mb-1">主題式 DIY 手作</label>
+                                                <input type="text" id="win-diy-${idx}" value="${d.diy}" class="w-full px-3 py-2 rounded-xl border border-stone-300 bg-white">
+                                            </div>
+                                        </div>
+                                        <div class="flex justify-end pt-1">
+                                            <button type="button" onclick="saveWinterDayItem(${idx})" class="px-4 py-2 rounded-xl bg-wpBlue hover:bg-wpBlueLight text-white text-xs font-black transition">
+                                                儲存此項寒假課程
+                                            </button>
+                                        </div>
+                                    </div>
+                                `).join('')}
                             </div>
                         </div>
                     </div>
@@ -2530,23 +2658,152 @@
         // =====================================================================
         // 後台互動操作邏輯函式
         // =====================================================================
-        function addNewCustomCourse(e) {
+        function startEditCustomCourse(idx) {
+            const crs = appState.customCourses[idx];
+            if (!crs) return;
+            document.getElementById('edit-crs-idx').value = String(idx);
+            document.getElementById('crs-form-heading').textContent = `✎ 正在編輯課程：${crs.title}`;
+            document.getElementById('crs-submit-btn').textContent = '儲存課程修改';
+            document.getElementById('crs-cancel-edit-btn').classList.remove('hidden');
+
+            document.getElementById('new-crs-title').value = crs.title || '';
+            document.getElementById('new-crs-cat').value = crs.category || '';
+            document.getElementById('new-crs-sched').value = crs.schedule || '';
+            document.getElementById('new-crs-summary').value = crs.summary || '';
+            document.getElementById('new-crs-tags').value = (crs.highlights || []).join(', ');
+            document.getElementById('new-crs-visible').checked = Boolean(crs.visible);
+            document.getElementById('new-crs-title').focus();
+        }
+
+        function resetCourseFormMode() {
+            document.getElementById('edit-crs-idx').value = '-1';
+            document.getElementById('crs-form-heading').textContent = '＋ 新增課程項目與說明';
+            document.getElementById('crs-submit-btn').textContent = '確認新增課程';
+            document.getElementById('crs-cancel-edit-btn').classList.add('hidden');
+            document.getElementById('new-crs-title').value = '';
+            document.getElementById('new-crs-cat').value = '';
+            document.getElementById('new-crs-sched').value = '';
+            document.getElementById('new-crs-summary').value = '';
+            document.getElementById('new-crs-tags').value = '';
+            document.getElementById('new-crs-visible').checked = true;
+        }
+
+        function saveCustomCourseForm(e) {
             e.preventDefault();
+            const editIdx = parseInt(document.getElementById('edit-crs-idx').value, 10);
             const tagsRaw = document.getElementById('new-crs-tags').value.trim();
             const highlights = tagsRaw ? tagsRaw.split(/[,，、]/).map(t => t.trim()).filter(Boolean) : [];
-            const newCourse = {
-                id: 'CRS-' + String(Date.now()).slice(-5),
-                title: document.getElementById('new-crs-title').value.trim(),
-                category: document.getElementById('new-crs-cat').value.trim(),
-                schedule: document.getElementById('new-crs-sched').value.trim(),
-                summary: document.getElementById('new-crs-summary').value.trim(),
-                highlights: highlights,
-                visible: document.getElementById('new-crs-visible').checked
-            };
-            appState.customCourses.unshift(newCourse);
+            const title = document.getElementById('new-crs-title').value.trim();
+            const category = document.getElementById('new-crs-cat').value.trim();
+            const schedule = document.getElementById('new-crs-sched').value.trim();
+            const summary = document.getElementById('new-crs-summary').value.trim();
+            const visible = document.getElementById('new-crs-visible').checked;
+
+            if (!isNaN(editIdx) && editIdx >= 0 && appState.customCourses[editIdx]) {
+                appState.customCourses[editIdx] = Object.assign({}, appState.customCourses[editIdx], {
+                    title,
+                    category,
+                    schedule,
+                    summary,
+                    highlights,
+                    visible
+                });
+                saveState();
+                renderAdminTabBody();
+                showToast(`已成功更新課程「${title}」並同步至前台！`, 'success');
+            } else {
+                const newCourse = {
+                    id: 'CRS-' + String(Date.now()).slice(-5),
+                    title,
+                    category,
+                    schedule,
+                    summary,
+                    highlights,
+                    visible
+                };
+                appState.customCourses.unshift(newCourse);
+                saveState();
+                renderAdminTabBody();
+                showToast(`已成功新增課程「${newCourse.title}」並同步！`, 'success');
+            }
+        }
+
+        function addSummerWeekItem() {
+            const nextNum = appState.summerWeeks.length + 1;
+            appState.summerWeeks.push({
+                week: `WEEK ${nextNum}`,
+                date: '自訂日期區間',
+                month: '主題探索月份',
+                title: `第 ${nextNum} 週主題探索課程`,
+                topic: '請輸入本週核心探索議題',
+                keywords: ['關鍵字一', '關鍵字二'],
+                targets: ['週間任務目標'],
+                outdoor: '戶外踏查或成果發表活動'
+            });
             saveState();
             renderAdminTabBody();
-            showToast(`已成功新增課程「${newCourse.title}」並同步！`, 'success');
+            showToast(`已新增第 ${nextNum} 週暑期課綱項目，可立即編輯內容！`, 'success');
+        }
+
+        function saveSummerWeekItem(idx) {
+            const item = appState.summerWeeks[idx];
+            if (!item) return;
+            item.week = document.getElementById(`sum-week-${idx}`).value.trim();
+            item.date = document.getElementById(`sum-date-${idx}`).value.trim();
+            item.month = document.getElementById(`sum-month-${idx}`).value.trim();
+            item.title = document.getElementById(`sum-title-${idx}`).value.trim();
+            item.topic = document.getElementById(`sum-topic-${idx}`).value.trim();
+            const kwRaw = document.getElementById(`sum-kw-${idx}`).value.trim();
+            item.keywords = kwRaw ? kwRaw.split(/[,，、]/).map(s => s.trim()).filter(Boolean) : [];
+            const tgtRaw = document.getElementById(`sum-targets-${idx}`).value.trim();
+            item.targets = tgtRaw ? tgtRaw.split(/[,，、]/).map(s => s.trim()).filter(Boolean) : [];
+            item.outdoor = document.getElementById(`sum-outdoor-${idx}`).value.trim();
+            saveState();
+            renderAdminTabBody();
+            showToast(`已儲存「${item.week} ${item.title}」課綱變更！`, 'success');
+        }
+
+        function deleteSummerWeekItem(idx) {
+            const item = appState.summerWeeks[idx];
+            if (!item) return;
+            appState.summerWeeks.splice(idx, 1);
+            saveState();
+            renderAdminTabBody();
+            showToast(`已移除暑期課綱項目「${item.week}」`, 'info');
+        }
+
+        function addWinterDayItem() {
+            const nextNum = appState.winterDays.length + 1;
+            appState.winterDays.push({
+                day: `Day ${nextNum}`,
+                title: `第 ${nextNum} 堂領袖培訓課程`,
+                content: '請輸入本堂課程帶領重點與活動內容。',
+                diy: '主題式手作作品'
+            });
+            saveState();
+            renderAdminTabBody();
+            showToast(`已新增第 ${nextNum} 項寒假領袖營課程！`, 'success');
+        }
+
+        function saveWinterDayItem(idx) {
+            const item = appState.winterDays[idx];
+            if (!item) return;
+            item.day = document.getElementById(`win-day-${idx}`).value.trim();
+            item.title = document.getElementById(`win-title-${idx}`).value.trim();
+            item.content = document.getElementById(`win-content-${idx}`).value.trim();
+            item.diy = document.getElementById(`win-diy-${idx}`).value.trim();
+            saveState();
+            renderAdminTabBody();
+            showToast(`已儲存「${item.day} ${item.title}」課程變更！`, 'success');
+        }
+
+        function deleteWinterDayItem(idx) {
+            const item = appState.winterDays[idx];
+            if (!item) return;
+            appState.winterDays.splice(idx, 1);
+            saveState();
+            renderAdminTabBody();
+            showToast(`已移除寒假營課程「${item.day}」`, 'info');
         }
 
         function toggleCourseVisibility(idx) {
@@ -2980,9 +3237,17 @@
             handleAdminLogin,
             handleAdminLogout,
             setAdminTab,
-            addNewCustomCourse,
+            startEditCustomCourse,
+            resetCourseFormMode,
+            saveCustomCourseForm,
             toggleCourseVisibility,
             deleteCustomCourse,
+            addSummerWeekItem,
+            saveSummerWeekItem,
+            deleteSummerWeekItem,
+            addWinterDayItem,
+            saveWinterDayItem,
+            deleteWinterDayItem,
             saveSiteContentEdits,
             submitSinglePointTransaction,
             downloadBatchCsvTemplate,
