@@ -687,7 +687,13 @@
             else if (currentPage === 'environment') renderEnvironmentPage();
             else if (currentPage === 'campuses') renderCampusesPage();
             else if (currentPage === 'points') renderPointsPage();
-            else if (currentPage === 'admin' && isAdminAuthenticated) renderAdminTabBody();
+            else if (currentPage === 'admin') {
+                if (isAdminAuthenticated && document.getElementById('admin-tab-body')) {
+                    renderAdminTabBody();
+                } else {
+                    renderAdminPage();
+                }
+            }
         }
 
         // 目前分頁狀態
