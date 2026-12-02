@@ -757,16 +757,17 @@
     </footer>
 
     <!-- ==================== 核心資料模型與互動邏輯 (JavaScript + Firebase Cloud Sync) ==================== -->
-<script>
-  window.__CUSTOM_FIREBASE_CONFIG__ = {
-      apiKey: "AIzaSyDiQK3f-wYlwA1pU5CqAX6Wq3b6xGvOhBA",
-      authDomain: "wonderful-project-2026.firebaseapp.com",
-      projectId: "wonderful-project-2026",
-      storageBucket: "wonderful-project-2026.firebasestorage.app",
-      messagingSenderId: "472207516468",
-      appId: "1:472207516468:web:17a1685dba39e136983b61",
-      measurementId: "G-S8MBET6KX2"
-    };
+    <script>
+        // 已為您直接內建綁定專屬 Firebase 雲端資料庫設定 (wonderful-project-2026)
+        window.__CUSTOM_FIREBASE_CONFIG__ = {
+            apiKey: "AIzaSyDiQK3f-wYlwA1pU5CqAX6Wq3b6xGvOhBA",
+            authDomain: "wonderful-project-2026.firebaseapp.com",
+            projectId: "wonderful-project-2026",
+            storageBucket: "wonderful-project-2026.firebasestorage.app",
+            messagingSenderId: "472207516468",
+            appId: "1:472207516468:web:17a1685dba39e136983b61",
+            measurementId: "G-S8MBET6KX2"
+        };
     </script>
     <script type="module">
         import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
@@ -776,6 +777,7 @@
         // -------------------------------------------------------------------------
         // 1. 預設系統資料（完整收錄提供之課綱、環境空間、兩校資訊與點數初始架構）
         // -------------------------------------------------------------------------
+        const LOCAL_CACHE_KEY = 'wp_portal_state_cache_v1';
         const DEFAULT_DATA = {
             adminPassword: 'wp2026',
             customLogoUrl: '', // 若教務人員於後台上傳自訂 LOGO 圖片則覆蓋預設 SVG
@@ -1024,18 +1026,21 @@
         let isCloudConnected = false;
         let unsubscribeSnapshot = null;
 
-        function updateCloudBadge(status, label) {
+        function updateCloudBadge(status, label, detailMsg = '') {
             const badge = document.getElementById('cloud-sync-badge');
             const text = document.getElementById('cloud-sync-text');
             if (!badge || !text) return;
             badge.classList.remove('hidden');
             text.textContent = label;
+            if (detailMsg) {
+                badge.title = detailMsg;
+            }
             if (status === 'connected') {
                 badge.className = 'hidden sm:flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-700 text-[11px] font-bold';
             } else if (status === 'connecting') {
                 badge.className = 'hidden sm:flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-amber-50 border border-amber-200 text-amber-700 text-[11px] font-bold';
             } else {
-                badge.className = 'hidden sm:flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-slate-100 border border-slate-200 text-slate-600 text-[11px] font-bold';
+                badge.className = 'hidden sm:flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-[11px] font-bold cursor-help';
             }
         }
 
@@ -1056,10 +1061,22 @@
             return merged;
         }
 
+        // 啟動時先讀取本地最新快取，確保修改過的主視覺與文案不遺失
+        function loadInitialLocalState() {
+            try {
+                const cached = localStorage.getItem(LOCAL_CACHE_KEY);
+                if (cached) {
+                    appState = mergeWithDefaults(JSON.parse(cached));
+                }
+            } catch (err) {
+                console.warn('讀取本地快取略過', err);
+            }
+        }
+
         function refreshActiveView() {
             renderBrandLogos();
+            syncHomeContent();
             if (currentPage === 'home') {
-                syncHomeContent();
                 setTimeout(drawAIScenes, 50);
             } else if (currentPage === 'curriculum') {
                 renderCurriculumContent();
@@ -1090,7 +1107,7 @@
 
                 if (!firebaseConfig || !firebaseConfig.apiKey) {
                     isCloudConnected = false;
-                    updateCloudBadge('offline', '單機展示模式');
+                    updateCloudBadge('offline', '單機即時儲存模式');
                     refreshActiveView();
                     return;
                 }
@@ -1114,7 +1131,7 @@
                 // 嚴格遵循公開資料路徑規範：/artifacts/{appId}/public/data/portal_state/main
                 cloudDocRef = doc(db, 'artifacts', appId, 'public', 'data', 'portal_state', 'main');
 
-                // 首次檢查雲端是否已有資料，若無則寫入預設資料
+                // 首次檢查雲端是否已有資料，若無則寫入目前資料
                 const initialSnap = await getDoc(cloudDocRef);
                 if (!initialSnap.exists()) {
                     await setDoc(cloudDocRef, {
@@ -1129,11 +1146,12 @@
                     cloudDocRef,
                     (docSnap) => {
                         isCloudConnected = true;
-                        updateCloudBadge('connected', '雲端即時同步中');
+                        updateCloudBadge('connected', '雲端即時同步中', '已成功連線至 Firebase (wonderful-project-2026)');
                         if (docSnap.exists() && docSnap.data().payload) {
                             try {
                                 const parsed = JSON.parse(docSnap.data().payload);
                                 appState = mergeWithDefaults(parsed);
+                                try { localStorage.setItem(LOCAL_CACHE_KEY, JSON.stringify(appState)); } catch (e) {}
                                 refreshActiveView();
                             } catch (parseErr) {
                                 console.error('解析雲端資料格式失敗', parseErr);
@@ -1143,22 +1161,30 @@
                     (err) => {
                         console.error('雲端監聽發生錯誤', err);
                         isCloudConnected = false;
-                        updateCloudBadge('offline', '雲端連線中斷');
+                        const hint = err.code === 'permission-denied'
+                            ? 'Firestore 權限受限（目前自動改以本機儲存模式運作）'
+                            : `雲端離線（改以本機儲存）：${err.code || err.message}`;
+                        updateCloudBadge('offline', '本機儲存同步中', hint);
                     }
                 );
             } catch (e) {
                 console.error('初始化雲端資料庫失敗', e);
                 isCloudConnected = false;
-                updateCloudBadge('offline', '單機展示模式');
+                updateCloudBadge('offline', '本機儲存同步中', `連線提示：${e.code || e.message}`);
                 refreshActiveView();
             }
         }
 
-        // 將最新狀態同步寫入雲端 Firestore 資料庫
+        // 將最新狀態同步寫入本地儲存與雲端 Firestore 資料庫，並立即刷新前台畫面
         async function saveState() {
-            renderBrandLogos();
+            try {
+                localStorage.setItem(LOCAL_CACHE_KEY, JSON.stringify(appState));
+            } catch (e) {
+                console.warn('本地儲存空間已滿或受限', e);
+            }
+            refreshActiveView();
+
             if (!isCloudConnected || !cloudDocRef || !currentUser) {
-                showToast('目前為單機展示模式（尚未連接雲端資料庫，重新整理後將恢復預設）', 'info');
                 return;
             }
             try {
@@ -1168,7 +1194,7 @@
                 });
             } catch (e) {
                 console.error('寫入雲端資料庫失敗', e);
-                showToast('雲端同步失敗（可能因圖片過大超過單筆 1MB 上限），請壓縮圖片後再試', 'error');
+                showToast('雲端同步受阻，但您的修改已安全儲存於本機畫面！', 'info');
             }
         }
 
@@ -1683,12 +1709,18 @@
 
         // 同步首頁自訂文案
         function syncHomeContent() {
-            const info = appState.siteInfo;
-            document.getElementById('home-badge-text').textContent = info.badgeText;
-            document.getElementById('home-hero-title').innerHTML = info.heroTitle;
-            document.getElementById('home-hero-subtitle').textContent = info.heroSubtitle;
-            document.getElementById('home-origin-title').textContent = info.originTitle;
-            document.getElementById('home-origin-desc').textContent = info.originDesc;
+            const info = appState.siteInfo || DEFAULT_DATA.siteInfo;
+            const badgeEl = document.getElementById('home-badge-text');
+            const titleEl = document.getElementById('home-hero-title');
+            const subEl = document.getElementById('home-hero-subtitle');
+            const originTitleEl = document.getElementById('home-origin-title');
+            const originDescEl = document.getElementById('home-origin-desc');
+
+            if (badgeEl) badgeEl.textContent = info.badgeText;
+            if (titleEl) titleEl.innerHTML = info.heroTitle;
+            if (subEl) subEl.textContent = info.heroSubtitle;
+            if (originTitleEl) originTitleEl.textContent = info.originTitle;
+            if (originDescEl) originDescEl.textContent = info.originDesc;
         }
 
         // -------------------------------------------------------------------------
@@ -2700,23 +2732,23 @@
                             <div class="grid md:grid-cols-2 gap-4 text-sm">
                                 <div>
                                     <label class="block text-xs font-bold text-slate-500 mb-1">首頁頂部徽章標語</label>
-                                    <input type="text" id="edit-badge" value="${info.badgeText}" class="w-full px-3.5 py-2.5 rounded-xl border border-stone-300 font-bold">
+                                    <input type="text" id="edit-badge" class="w-full px-3.5 py-2.5 rounded-xl border border-stone-300 font-bold">
                                 </div>
                                 <div>
-                                    <label class="block text-xs font-bold text-slate-500 mb-1">Hero 主標題</label>
-                                    <input type="text" id="edit-hero-title" value="${info.heroTitle}" class="w-full px-3.5 py-2.5 rounded-xl border border-stone-300 font-bold">
+                                    <label class="block text-xs font-bold text-slate-500 mb-1">Hero 主標題（支援 &lt;br&gt; 換行）</label>
+                                    <input type="text" id="edit-hero-title" class="w-full px-3.5 py-2.5 rounded-xl border border-stone-300 font-bold">
                                 </div>
                                 <div class="md:col-span-2">
                                     <label class="block text-xs font-bold text-slate-500 mb-1">Hero 副標題（計畫核心引言）</label>
-                                    <textarea id="edit-hero-sub" rows="2" class="w-full px-3.5 py-2.5 rounded-xl border border-stone-300">${info.heroSubtitle}</textarea>
+                                    <textarea id="edit-hero-sub" rows="2" class="w-full px-3.5 py-2.5 rounded-xl border border-stone-300"></textarea>
                                 </div>
                                 <div>
                                     <label class="block text-xs font-bold text-slate-500 mb-1">計畫緣起標題</label>
-                                    <input type="text" id="edit-origin-title" value="${info.originTitle}" class="w-full px-3.5 py-2.5 rounded-xl border border-stone-300 font-bold">
+                                    <input type="text" id="edit-origin-title" class="w-full px-3.5 py-2.5 rounded-xl border border-stone-300 font-bold">
                                 </div>
                                 <div class="md:col-span-2">
                                     <label class="block text-xs font-bold text-slate-500 mb-1">計畫緣起完整說明</label>
-                                    <textarea id="edit-origin-desc" rows="3" class="w-full px-3.5 py-2.5 rounded-xl border border-stone-300">${info.originDesc}</textarea>
+                                    <textarea id="edit-origin-desc" rows="3" class="w-full px-3.5 py-2.5 rounded-xl border border-stone-300"></textarea>
                                 </div>
                             </div>
                             <button onclick="saveSiteInfoEdit()" class="px-6 py-3 rounded-xl bg-wpBlue hover:bg-wpBlueLight text-white font-black text-sm shadow transition">
@@ -2725,6 +2757,12 @@
                         </div>
                     </div>
                 `;
+                // 以 DOM .value 安全賦值，避免雙引號或 HTML 標籤導致輸入框截斷無法儲存
+                document.getElementById('edit-badge').value = info.badgeText || '';
+                document.getElementById('edit-hero-title').value = info.heroTitle || '';
+                document.getElementById('edit-hero-sub').value = info.heroSubtitle || '';
+                document.getElementById('edit-origin-title').value = info.originTitle || '';
+                document.getElementById('edit-origin-desc').value = info.originDesc || '';
             }
 
             // 頁籤 6：家長線上預約名單
@@ -3314,6 +3352,7 @@
         });
 
         window.addEventListener('DOMContentLoaded', () => {
+            loadInitialLocalState();
             renderBrandLogos();
             switchPage('home');
             initCloudSync();
